@@ -1,0 +1,1016 @@
+
+      :root{
+        --bg:#0b0b0f; --bg2:#101016; --card:#17171f; --card2:#1e1e28;
+        --txt:#f5f5f7; --mut:#9a9aa8; --mut2:#6d6d7c;
+        --org:#ff7a00; --org2:#ff8f1f; --grn:#2fd574; --red:#ff5252;
+        --line:#262633; --chip:#22222e; --alt:#3d5afe;
+        --shadow:0 10px 30px rgba(0,0,0,.45);
+        --card-shadow:0 1px 2px rgba(0,0,0,.20), 0 10px 28px rgba(0,0,0,.30);
+        color-scheme:dark;
+      }
+      body[data-theme="executivo"]{
+        /* Executivo: madeira escura e latão — marrom quente, bem longe
+           do preto do Padrão e do cinza do Grafite. */
+        --bg:#17100a; --bg2:#1e1409; --card:#2b1c0f; --card2:#38250f;
+        --txt:#f6ecdb; --mut:#c9ab7f; --mut2:#94765a;
+        --org:#d29a4b; --org2:#e4b264; --grn:#43c465; --red:#ff7263;
+        --line:#4d3820; --chip:#38250f; --alt:#d29a4b;
+        --shadow:0 10px 30px rgba(0,0,0,.55);
+        --card-shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.4);
+        color-scheme:dark;
+      }
+      body[data-theme="corporativo"]{
+        /* Corporativo: azul-marinho profundo de diretoria — fundo navy
+           fechado e rico, cartões em azul-petróleo escuro e azul vivo
+           saturado como cor da casa. Nada de azul-gelo lavado. */
+        --bg:#081a2e; --bg2:#0a2138; --card:#10283f; --card2:#17334f;
+        --txt:#eef4fb; --mut:#a3bdd8; --mut2:#6e8cae;
+        --org:#3d9bff; --org2:#74baff; --grn:#2fd08c; --red:#ff7163;
+        --line:#23425f; --chip:#17334f; --alt:#3d9bff; --shadow:0 10px 30px rgba(0,0,0,.5);
+        --card-shadow:0 1px 2px rgba(0,0,0,.28), 0 10px 28px rgba(0,0,0,.38);
+        color-scheme:dark;
+      }
+      body[data-theme="grafite"]{
+        /* Grafite: carvão profundo com ciano vivo — metal escuro de
+           verdade, bem mais fechado que um cinza lavado, com o ciano
+           saturado como cor da casa nos botões e destaques. */
+        --bg:#121317; --bg2:#15161a; --card:#1d1e24; --card2:#26272f;
+        --txt:#f4f5f7; --mut:#a9adb9; --mut2:#747885;
+        --org:#2ec5e8; --org2:#6fe0f5; --grn:#35d07f; --red:#ff6b6b;
+        --line:#32333d; --chip:#26272f; --alt:#2ec5e8;
+        --shadow:0 10px 30px rgba(0,0,0,.5);
+        --card-shadow:0 1px 2px rgba(0,0,0,.26), 0 10px 28px rgba(0,0,0,.36);
+        color-scheme:dark;
+      }
+      body[data-theme="moderno"]{
+        /* Minimalista: o tema CLARO do app — fundo cinza-azulado bem
+           clarinho e agradável, cartões brancos com sombra suave,
+           tinta quase-preta e índigo como cor da casa. */
+        --bg:#edf0f6; --bg2:#e4e9f2; --card:#ffffff; --card2:#eff2f9;
+        --txt:#12141f; --mut:#525870; --mut2:#8f94a9;
+        --org:#4f46e5; --org2:#6d5df6; --grn:#059669; --red:#dc2626;
+        --line:#d3dae7; --chip:#e7ebf3; --alt:#12141f; --shadow:0 10px 30px rgba(18,20,31,.10);
+        --card-shadow:0 1px 2px rgba(18,20,31,.05), 0 10px 28px rgba(18,20,31,.07);
+        color-scheme:light;
+      }
+      /* ===== Acabamento profissional (base): um só padrão de cartões em
+         todos os temas. Fica ANTES dos blocos de cada tema de propósito:
+         as regras próprias de cada tema vêm depois e vencem esta base —
+         se esta base ficasse depois, ela anulava o visual dos temas e
+         eles pareciam todos iguais ao trocar. ===== */
+      body[data-theme] .card,body[data-theme] .mini,body[data-theme] .dep-btn{border:1px solid var(--line); box-shadow:var(--card-shadow)}
+      body[data-theme] .card{border-radius:20px}
+      body[data-theme] .mini,body[data-theme] .dep-btn{border-radius:16px}
+      /* ===== Atmosfera dos temas: cada tema muda o clima do app inteiro ===== */
+      .theme-deco{display:none; margin:-10px -16px 8px; position:relative; overflow:hidden; flex:0 0 auto}
+      .theme-deco.show{display:block}
+      .deco-executivo{height:10px; background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 118px),
+        linear-gradient(90deg,#5d3d1c,#8a5a24 30%,#6e4520 55%,#96652a 80%,#5d3d1c)}
+      .deco-corporativo{height:5px; background:linear-gradient(90deg,#0a2138,#2f7fd0 35%,#74baff 65%,#0a2138)}
+      .deco-grafite{height:3px; background:linear-gradient(90deg,#26272f,#2ec5e8 50%,#26272f)}
+      .deco-moderno{height:3px; background:linear-gradient(90deg,#4f46e5,#6d5df6 50%,#4f46e5)}
+      /* Executivo: madeira escura com textura de tábuas e detalhes em
+         latão — fundo do app com veios sutis de madeira, cabeçalho em
+         tom de mogno e botões em latão escovado. */
+      body[data-theme="executivo"]{
+        background-color:#17100a;
+        background-image:
+          repeating-linear-gradient(90deg, rgba(0,0,0,.20) 0 1px, transparent 1px 118px),
+          repeating-linear-gradient(0deg, rgba(255,196,110,.028) 0 2px, transparent 2px 7px),
+          linear-gradient(180deg,#1e1409 0%, #17100a 340px);
+        background-attachment:fixed;
+      }
+      body[data-theme="executivo"] header{background:linear-gradient(180deg,#2a1a0c,#1e130a); border-bottom:1px solid rgba(210,154,75,.45); box-shadow:none}
+      body[data-theme="executivo"] .brand-mark{background:linear-gradient(135deg,#7a4e20,#3c2410); border:1px solid rgba(228,178,100,.65); box-shadow:none}
+      body[data-theme="executivo"] .brand-name em{color:#e4b264}
+      body[data-theme="executivo"] .card,body[data-theme="executivo"] .mini,body[data-theme="executivo"] .dep-btn{border:1px solid var(--line)}
+      body[data-theme="executivo"] .tab.on{background:linear-gradient(135deg,#e0aa58,#bd8434); color:#2a1a08; box-shadow:none}
+      body[data-theme="executivo"] .btn.org{background:linear-gradient(135deg,#e0aa58,#bd8434); color:#2a1a08}
+      body[data-theme="executivo"] .fab{background:linear-gradient(135deg,#e0aa58,#bd8434); color:#2a1a08; box-shadow:0 8px 18px rgba(0,0,0,.45)}
+      body[data-theme="executivo"] .plus-round{background:linear-gradient(135deg,#e0aa58,#bd8434); color:#2a1a08}
+      body[data-theme="executivo"] .avatar{background:#7a4e20}
+      body[data-theme="executivo"] .seg button.on{background:linear-gradient(135deg,#e0aa58,#bd8434); color:#2a1a08}
+      /* Corporativo: navy profundo com azul vivo — cabeçalho em
+         degradê marinho e botões em azul saturado */
+      body[data-theme="corporativo"]{
+        background-color:#081a2e;
+        background-image:linear-gradient(180deg,#0c2742 0%, #081a2e 340px);
+        background-attachment:fixed;
+      }
+      body[data-theme="corporativo"] header{background:linear-gradient(180deg,#0e2a47,#0a2138); border-bottom:1px solid var(--line); box-shadow:none}
+      body[data-theme="corporativo"] .brand-mark{background:linear-gradient(135deg,#3d9bff,#1d5fa8); box-shadow:0 4px 12px rgba(61,155,255,.3)}
+      body[data-theme="corporativo"] .brand-name em{color:#74baff}
+      body[data-theme="corporativo"] .card,body[data-theme="corporativo"] .mini,body[data-theme="corporativo"] .dep-btn{border:1px solid var(--line)}
+      body[data-theme="corporativo"] .tab.on{background:linear-gradient(135deg,#3d9bff,#2273c9); box-shadow:none}
+      body[data-theme="corporativo"] .btn.org{background:linear-gradient(135deg,#3d9bff,#2273c9)}
+      body[data-theme="corporativo"] .fab{background:linear-gradient(135deg,#3d9bff,#2273c9); box-shadow:0 6px 16px rgba(61,155,255,.3)}
+      body[data-theme="corporativo"] .plus-round{background:linear-gradient(135deg,#3d9bff,#2273c9)}
+      body[data-theme="corporativo"] .seg button.on{background:linear-gradient(135deg,#3d9bff,#2273c9)}
+      /* Grafite: carvão profundo, textura sutil de metal escovado e
+         ciano vivo nos botões e destaques */
+      body[data-theme="grafite"]{
+        background-color:#121317;
+        background-image:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.02) 0 2px, transparent 2px 6px),
+          linear-gradient(180deg,#191a1f 0%, #121317 340px);
+        background-attachment:fixed;
+      }
+      body[data-theme="grafite"] header{background:#15161a; border-bottom:1px solid var(--line); box-shadow:none}
+      body[data-theme="grafite"] .brand-mark{background:linear-gradient(135deg,#2ec5e8,#1285a8); border:1px solid rgba(111,224,245,.5); box-shadow:none}
+      body[data-theme="grafite"] .brand-name em{color:#6fe0f5}
+      body[data-theme="grafite"] .card,body[data-theme="grafite"] .mini,body[data-theme="grafite"] .dep-btn{border:1px solid var(--line)}
+      body[data-theme="grafite"] .tab.on{background:linear-gradient(135deg,#2ec5e8,#17a2c6); color:#04222c; box-shadow:none}
+      body[data-theme="grafite"] .btn.org{background:linear-gradient(135deg,#2ec5e8,#17a2c6); color:#04222c}
+      body[data-theme="grafite"] .fab{background:linear-gradient(135deg,#2ec5e8,#17a2c6); color:#04222c; box-shadow:0 8px 18px rgba(0,0,0,.45)}
+      body[data-theme="grafite"] .plus-round{background:linear-gradient(135deg,#2ec5e8,#17a2c6); color:#04222c}
+      body[data-theme="grafite"] .avatar{background:#1d6d84}
+      body[data-theme="grafite"] .seg button.on{background:linear-gradient(135deg,#2ec5e8,#17a2c6); color:#04222c}
+      body[data-theme="grafite"] .seg button.on.alt{background:var(--card2); color:var(--txt)}
+      /* Ícones dos botões acompanham o tema, de forma discreta */
+      .menu-item .ic,.tx-ic,.asset-ic{font-size:19px}
+      body[data-theme="executivo"] .eye{color:#e4b264}
+      body[data-theme="corporativo"] .eye{color:#74baff}
+      body[data-theme="grafite"] .eye{color:#6fe0f5}
+      body[data-theme="moderno"] .eye{color:#4f46e5}
+      /* Moderno minimalista (Minimalista) */
+      body[data-theme="moderno"] header{background:#fff; border-bottom:1px solid var(--line); box-shadow:none}
+      body[data-theme="moderno"] .card,body[data-theme="moderno"] .mini,body[data-theme="moderno"] .dep-btn{border:1px solid var(--line); border-radius:12px}
+      body[data-theme="moderno"] .brand-mark{background:#12141f; border-radius:8px; box-shadow:none}
+      body[data-theme="moderno"] .brand-name{letter-spacing:-1px} body[data-theme="moderno"] .brand-name em{color:#4f46e5}
+      body[data-theme="moderno"] .tab{border-radius:8px} body[data-theme="moderno"] .tab.on{background:#4f46e5}
+      body[data-theme="moderno"] .fab{background:#4f46e5; border-radius:16px; box-shadow:none}
+      body[data-theme="moderno"] .btn.org{background:#4f46e5}
+      body[data-theme="moderno"] .plus-round{background:#4f46e5}
+      body[data-theme="moderno"] .seg button.on{background:#4f46e5}
+      *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+      html,body{margin:0;padding:0}
+      body{
+        background:var(--bg); color:var(--txt);
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+        text-rendering:optimizeLegibility; line-height:1.45;
+        padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+        min-height:100vh;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+      input,select,textarea{font-family:inherit; color:var(--txt)}
+      .wrap{max-width:560px; margin:0 auto; padding:0 16px 110px}
+
+      /* ===== Header / tabs ===== */
+      header{position:sticky; top:0; z-index:40; background:var(--bg); padding:10px 16px 8px; max-width:560px; margin:0 auto}
+      .brand{display:flex; align-items:center; gap:10px; padding:2px 2px 10px}
+      .brand-mark{width:40px; height:40px; border-radius:13px; background:linear-gradient(135deg,var(--org) 0%,var(--org2) 100%); display:flex; align-items:center; justify-content:center; flex:0 0 auto; box-shadow:0 6px 16px rgba(0,0,0,.3); overflow:hidden}
+      .brand-mark svg{width:24px; height:24px; display:block}
+      /* Logo do Your DC (seta de origami) dentro da marca: ocupa o
+         quadrado inteiro da marca, no mesmo tamanho de sempre — por
+         isso cabe no celular e no PC sem mudar o layout do cabeçalho. */
+      .brand-mark img{width:100%; height:100%; object-fit:cover; display:block}
+      .brand-name{font-size:27px; font-weight:900; letter-spacing:-.6px; line-height:1; color:var(--txt)}
+      .brand-name em{font-style:normal; color:var(--org)}
+      .tabrow{display:flex; align-items:flex-start; gap:8px}
+      nav.tabs{display:flex; flex-wrap:wrap; gap:8px; flex:1; min-width:0; align-items:stretch}
+      .tab{
+        display:inline-flex; align-items:center; justify-content:center; gap:6px;
+        height:44px; padding:0 14px; border-radius:999px; background:var(--chip);
+        border:1px solid var(--line);
+        color:var(--mut); font-size:14px; font-weight:600;
+        white-space:nowrap;
+      }
+      .tab.on{background:var(--org); color:#fff; border-color:transparent}
+      .tab .bdg{background:var(--red); color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; padding:0 5px}
+      /* Trava de tamanho dos ícones das abas: no Padrão os ícones são
+         emoji (texto) e nos demais temas são SVG. Sem esta trava, um
+         SVG sem tamanho herdado esticava a pílula da aba ao trocar de
+         tema — era o "bug" da barra de acesso rápido. Vale para todos
+         os ícones em linha usados nas listas e nos cartões também. */
+      .tab svg{width:18px; height:18px; flex:0 0 auto}
+      .asset-ic svg,.tx-ic svg{width:20px; height:20px; flex:0 0 auto}
+      .menu-item .ic svg{width:20px; height:20px}
+      /* Botão de Configurações: SEMPRE o mesmo ícone de engrenagem padrão,
+         com o mesmo desenho, tamanho e posição em todos os temas.
+         Nenhum tema pode trocar, recolorir ou esconder este botão. */
+      .gear{
+        flex:0 0 auto; width:44px; height:44px; border-radius:50%;
+        background:var(--chip); border:1px solid var(--line); color:var(--txt);
+        display:flex; align-items:center; justify-content:center; font-size:18px;
+      }
+      .gear svg{width:22px; height:22px; display:block; flex:0 0 auto}
+      /* Botão Salvar: sempre visível no topo, em todos os temas e telas.
+         Por padrão fica pequeno; ao tocar, cresce para o tamanho cheio
+         enquanto salva e confirma ("Salvo ✓"), depois volta ao pequeno.
+         Sem tocar, o salvamento continua automático. */
+      .save-btn{
+        flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+        height:32px; padding:0 12px; border-radius:999px;
+        background:var(--grn); color:#06280f; border:1px solid transparent;
+        font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+        box-shadow:0 4px 10px rgba(0,0,0,.18);
+        transition:height .25s ease, padding .25s ease, font-size .25s ease, gap .25s ease, background .25s ease;
+      }
+      .save-btn svg{width:16px; height:16px; display:block; flex:0 0 auto; transition:width .25s ease, height .25s ease}
+      .save-btn.saving, .save-btn.saved{
+        height:44px; padding:0 18px; font-size:15px; gap:7px;
+        box-shadow:0 6px 16px rgba(0,0,0,.22);
+      }
+      .save-btn.saving svg, .save-btn.saved svg{width:20px; height:20px}
+      .save-btn.saved{background:var(--card2); color:var(--grn); border-color:var(--line); box-shadow:none}
+      .save-btn.saving{opacity:.75}
+      @media (prefers-reduced-motion: reduce){ .save-btn, .save-btn svg{transition:none} }
+      @media (max-width:380px){
+        .save-btn{padding:0 10px}
+        .save-btn.saving, .save-btn.saved{padding:0 13px; font-size:14px}
+      }
+      /* Embaixo do Salvar: hora do último salvamento (texto pequeno) */
+      .save-wrap{display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:0 1 auto; min-width:0}
+      .save-status{font-size:11px; line-height:1.4; color:var(--mut); text-align:right; font-variant-numeric:tabular-nums; max-width:220px}
+      @media (max-width:380px){ .save-status{max-width:160px; font-size:10.5px} }
+      /* ===== Salvar no celular (<900px): na fileira das abas =====
+         No celular o Salvar grande no cabeçalho espremia a navegação
+         até ela empilhar na vertical. Por isso, abaixo de 900px ele
+         vira um botão pequeno na coluna da direita do cabeçalho, logo
+         abaixo da engrenagem, no espaço vazio da fileira das abas:
+         só o ícone do disquete, um círculo do tamanho da engrenagem
+         (44×44px). O primeiro toque só troca o disquete pela palavra
+         "Salvar" dentro do mesmo círculo; o segundo toque é que
+         salva — assim ninguém salva sem querer
+         e as abas continuam todas na horizontal. Abaixo do saldo fica
+         só o texto pequeno do último salvamento, sem botão.
+         Alinhamento: a engrenagem tem 44px e o vão da coluna é de 8px,
+         então o topo do Salvar cai em 52px — exatamente o topo da
+         segunda fileira de abas (aba de 44px + vão de 8px). Na largura
+         ele acompanha a engrenagem (44px), então os dois ficam na
+         mesma coluna, alinhados com as abas.
+         Aparência: ele continua sendo OUTRO botão (é o de salvar),
+         mas na mesma família visual da engrenagem: círculo de fundo
+         neutro (o mesmo chip e a mesma borda fina da engrenagem),
+         com o disquete em verde — é o verde do ícone que o
+         distingue dos demais. Ao armar (primeiro toque), ele NÃO
+         muda de tamanho nem de formato: continua o mesmo círculo
+         de 44×44px; só troca o conteúdo (o disquete dá lugar à
+         palavra "Salvar") e o fundo vira um verde fechado e suave
+         (o verde do tema escurecido), sem o bloco verde neon forte
+         de antes, para deixar claro que o próximo toque salva.
+         No PC (>=900px) o cabeçalho continua exatamente como está. */
+      .head-side{display:flex; flex-direction:column; align-items:center; gap:8px; flex:0 0 auto}
+      .save-tab{display:none}
+      .save-status-mobile{display:none}
+      @media (max-width:899px){
+        .save-wrap{display:none}
+        /* Abas de acesso rápido: grade fixa de 3 colunas em TODOS os
+           temas — fileiras de três, três e dois (Início/Extrato/
+           Receber, Clientes/Pagar/Ativos, Análise/Projeção), o mesmo
+           arranjo do Padrão. A grade trava o arranjo: trocar de tema
+           não muda nenhuma pílula de fileira, e as fileiras ficam
+           alinhadas, ocupando a largura toda, sem buraco no meio. */
+        nav.tabs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+        nav.tabs .tab{width:100%; min-width:0; padding:0 6px; font-size:13.5px}
+        nav.tabs .tab svg{width:17px; height:17px}
+        nav.tabs .tab .bdg{min-width:18px; height:18px; font-size:10.5px; padding:0 4px}
+        /* Vão de 8px na coluna da direita: engrenagem (44px) + 8px =
+           52px, o mesmo topo da segunda fileira de abas (44px + 8px).
+           Sem isso o Salvar ficava desalinhado da fileira. */
+        .head-side{gap:8px}
+        .save-tab{
+          display:inline-flex; align-items:center; justify-content:center;
+          position:relative; box-sizing:border-box;
+          width:44px; height:44px; min-height:44px; padding:0; border-radius:50%;
+          background:var(--chip); color:var(--grn);
+          border:1px solid var(--line);
+          transition:background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+        .save-tab svg{width:20px; height:20px; display:block; flex:0 0 auto; transition:opacity .2s ease}
+        /* Confirmação do salvamento: ao voltar para o disquete, um ✓
+           surge suave sobre o ícone, cresce um instante e some —
+           depois o botão volta ao normal, só com o disquete. */
+        .save-tab-check{
+          position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+          font-size:21px; font-weight:900; line-height:1; color:var(--grn);
+          opacity:0; transform:scale(.3); pointer-events:none;
+        }
+        .save-tab.saved-flash svg{opacity:.15}
+        .save-tab.saved-flash .save-tab-check{animation:saveCheckPop 1.15s ease forwards}
+        @keyframes saveCheckPop{
+          0%{opacity:0; transform:scale(.3)}
+          22%{opacity:1; transform:scale(1.18)}
+          40%{transform:scale(1)}
+          78%{opacity:1; transform:scale(1)}
+          100%{opacity:0; transform:scale(1.05)}
+        }
+        .save-tab .save-tab-label{display:none; font-size:10px; font-weight:800; line-height:1; letter-spacing:.01em}
+        /* Armado: o MESMO círculo de 44×44px do repouso — nenhuma
+           regra de height/padding aqui, senão ele cresce e vira
+           oval. Só troca o disquete pela palavra "Salvar" e o fundo
+           neutro vira um verde fechado (o verde do tema bem
+           escurecido), bem mais agradável que o verde neon cheio. */
+        .save-tab.armed{background:color-mix(in srgb, var(--grn) 55%, #0a2e17); color:#fff; border-color:transparent; box-shadow:0 4px 12px rgba(0,0,0,.22)}
+        .save-tab.armed svg{display:none}
+        .save-tab.armed .save-tab-label{display:block}
+        .save-status-mobile{display:block; margin-top:10px}
+        .save-status-mobile .save-status{text-align:left; max-width:none}
+      }
+      @media (prefers-reduced-motion: reduce){ .save-tab{transition:none} .save-tab svg{transition:none} .save-tab.saved-flash .save-tab-check{animation:none} }
+
+      /* ===== Home ===== */
+      .saldo-label{color:var(--mut); font-size:15px; margin:14px 0 2px; display:flex; align-items:center; gap:8px}
+      .eye{padding:6px; min-height:36px; min-width:36px; display:inline-flex; align-items:center; justify-content:center; color:var(--mut); background:transparent; border:0; cursor:pointer}
+      .eye svg{display:block}
+      .saldo-big{font-size:40px; font-weight:800; letter-spacing:-.5px; line-height:1.1}
+      .saldo-line{color:var(--mut); font-size:14.5px; margin-top:6px}
+      .saldo-line b{color:var(--txt); font-weight:600}
+      .patr-line{color:var(--mut); font-size:14.5px; margin-top:8px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+      .patr-line b{color:var(--txt); font-weight:700; white-space:nowrap}
+      .dep-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 4px}
+      .dep-btn{
+        background:var(--card); border-radius:16px; padding:14px 10px; min-height:64px;
+        font-size:14.5px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:7px; text-align:center; line-height:1.25;
+      }
+      .card{background:var(--card); border-radius:20px; padding:18px; margin-top:14px}
+      .caixinha-card{display:flex; align-items:center; justify-content:space-between; gap:12px}
+      .caixinha-card .lbl{color:var(--mut); font-size:15px; display:flex; gap:7px; align-items:center}
+      .caixinha-card .val{font-size:24px; font-weight:800; margin-top:3px}
+      .plus-round{
+        width:52px; height:52px; border-radius:50%; background:var(--org); color:#fff;
+        font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+      }
+      .mini3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px}
+      .mini{background:var(--card); border-radius:16px; padding:13px 12px}
+      .mini .t{color:var(--mut); font-size:13px}
+      .mini .v{font-size:16.5px; font-weight:800; margin-top:4px}
+      .v.grn{color:var(--grn)} .v.red{color:var(--red)}
+      .vencidos{
+        display:inline-flex; align-items:center; gap:7px; margin-top:14px;
+        background:rgba(255,82,82,.13); color:var(--red); font-weight:700; font-size:14px;
+        padding:9px 14px; border-radius:999px; min-height:40px;
+      }
+
+      /* ===== Donut ===== */
+      .donut-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+      .donut-head h2{font-size:19px; margin:0; font-weight:800}
+      .seg{display:flex; background:var(--chip); border-radius:999px; padding:3px}
+      .seg button{padding:7px 14px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--mut); min-height:36px}
+      .seg button.on{background:var(--org); color:#fff}
+      .seg button.on.alt{background:var(--card2); color:var(--txt); box-shadow:inset 0 0 0 1px var(--line)}
+      .donut-box{display:flex; flex-direction:column; align-items:center; padding:10px 0 4px}
+      /* Rosca de verdade: anel bem marcado sobre uma trilha, furo
+         grande e limpo no meio (círculo interno no SVG) e o total
+         sentado dentro do furo, sem encostar no anel. */
+      .donut-svg{width:236px; height:236px; max-width:80vw; max-height:80vw; display:block}
+      .donut-center{text-align:center; width:128px; max-width:36vw; pointer-events:none}
+      .donut-total{font-size:22px; font-weight:800; line-height:1.15; letter-spacing:-.02em}
+      .donut-sub{color:var(--mut); font-size:12.5px; line-height:1.3; margin-top:2px}
+      .legend{width:100%; margin-top:8px}
+      .leg-row{display:flex; align-items:center; gap:10px; width:100%; padding:11px 4px; border-top:1px solid var(--line); text-align:left; min-height:48px}
+      .leg-row:first-child{border-top:none}
+      .dot{width:12px; height:12px; border-radius:4px; flex:0 0 auto}
+      .leg-row .nm{flex:1; font-size:14.5px; font-weight:600}
+      .leg-row .pc{color:var(--mut); font-size:13px}
+      .leg-row .vl{font-weight:700; font-size:14.5px}
+      .sub-list{width:100%; padding:2px 4px 8px 26px}
+      .sub-row{display:flex; justify-content:space-between; padding:6px 0; font-size:13.5px; color:var(--mut)}
+      .sub-row b{color:var(--txt); font-weight:600}
+      /* Donut da Início: selo de texto do escopo (Realizado é o padrão,
+         sem botão — só o botão Previsto alterna), destaque de onde vai
+         a maior parte do dinheiro e o detalhe da fatia tocada. */
+      .scope-note{color:var(--mut); font-size:13px; font-weight:700; white-space:nowrap}
+      .donut-insight{width:100%; margin-top:10px; background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:11px; text-align:left}
+      .donut-insight .di-main{flex:1; min-width:0}
+      .donut-insight .di-lbl{color:var(--mut); font-size:12.5px; font-weight:700}
+      .donut-insight .di-nm{font-size:15.5px; font-weight:800; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .donut-insight .di-vl{font-weight:800; font-size:15.5px; white-space:nowrap}
+      .donut-insight .di-pc{color:var(--mut); font-size:13px; white-space:nowrap}
+      .donut-hint{width:100%; color:var(--mut2); font-size:12.5px; text-align:center; margin-top:9px}
+      .donut-detail{width:100%; margin-top:10px; background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:13px 14px}
+      .donut-detail .dd-head{display:flex; align-items:center; gap:10px}
+      .donut-detail .dd-nm{flex:1; min-width:0; font-size:15.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .donut-detail .dd-vl{font-weight:800; font-size:15.5px; white-space:nowrap}
+      .donut-detail .dd-pc{color:var(--mut); font-size:13px; margin-top:2px}
+      .donut-detail .sub-list{padding:6px 0 0}
+      /* Economia do mês (logo abaixo de Gastos e entradas) */
+      .eco-status{font-size:17.5px; font-weight:800; line-height:1.3}
+      .eco-status.grn{color:var(--grn)} .eco-status.red{color:var(--red)}
+      .eco-big{font-size:30px; font-weight:800; letter-spacing:-.4px; margin-top:6px; line-height:1.15}
+      .eco-note{color:var(--mut); font-size:14px; margin-top:6px; line-height:1.5}
+      .empty{color:var(--mut2); text-align:center; padding:22px 10px; font-size:14.5px}
+
+      /* ===== Lists / extrato ===== */
+      .sec-title{font-size:17px; font-weight:800; margin:20px 0 4px}
+      .day-lbl{color:var(--mut); font-size:13px; font-weight:700; margin:16px 0 4px; display:flex; justify-content:space-between}
+      .tx{display:flex; align-items:center; gap:12px; width:100%; padding:11px 2px; border-bottom:1px solid var(--line); text-align:left; min-height:56px}
+      .tx:last-child{border-bottom:none}
+      .tx-ic{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; flex:0 0 auto}
+      .tx-main{flex:1; min-width:0}
+      .tx-nm{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .tx-meta{color:var(--mut); font-size:12.5px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .tx-val{font-weight:700; font-size:15px; white-space:nowrap}
+      .tag{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--chip); color:var(--mut); margin-left:5px; vertical-align:1px}
+      .tag.warn{background:rgba(255,82,82,.15); color:var(--red)}
+      .filters{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+      .filters select{background:var(--chip); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13.5px; min-height:40px}
+      .cal-chip{display:flex; align-items:center; gap:10px; margin-top:10px; background:color-mix(in srgb, var(--org) 13%, transparent); border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:14px}
+      .cal-chip .txt{flex:1; font-weight:600; min-width:0}
+      .cal-chip button{flex:0 0 auto; font-weight:700; font-size:13.5px; color:var(--red); padding:6px 8px; min-height:36px}
+      .cal-modes{display:flex; background:var(--chip); border-radius:999px; padding:3px; margin-bottom:10px}
+      .cal-modes button{flex:1; padding:8px 4px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--mut); min-height:38px}
+      .cal-modes button.on{background:var(--org); color:#fff}
+      .cal-hint{color:var(--mut); font-size:13.5px; margin:0 0 12px}
+      .cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+      .cal-nav .ttl{font-size:16.5px; font-weight:800; text-transform:capitalize}
+      .cal-nav button{width:40px; height:40px; border-radius:50%; background:var(--chip); border:1px solid var(--line); font-size:19px; display:flex; align-items:center; justify-content:center; color:var(--txt)}
+      .cal-wd{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:4px}
+      .cal-wd span{text-align:center; font-size:11.5px; font-weight:700; color:var(--mut); padding:4px 0}
+      .cal-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px}
+      .cal-day{aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14.5px; font-weight:600; background:transparent; color:var(--txt); padding:0; font-variant-numeric:tabular-nums}
+      .cal-day.blank{visibility:hidden}
+      .cal-day.inrange{background:color-mix(in srgb, var(--org) 22%, transparent); border-radius:12px}
+      .cal-day.sel{background:var(--org); color:#fff; font-weight:800; border-radius:50%}
+      .cal-day.today{box-shadow:inset 0 0 0 2px var(--org)}
+      .cal-day.sel.today{box-shadow:inset 0 0 0 2px #fff}
+      .cal-summary{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:14px; font-weight:600; line-height:1.45}
+
+      /* ===== People / bills ===== */
+      .person{display:flex; align-items:center; gap:12px; width:100%; padding:13px 2px; border-bottom:1px solid var(--line); text-align:left; min-height:64px}
+      .person:last-child{border-bottom:none}
+      .avatar{width:46px; height:46px; border-radius:50%; background:var(--org); color:#fff; font-weight:800; font-size:17px; display:flex; align-items:center; justify-content:center; flex:0 0 auto}
+      .avatar.alt{background:var(--alt)}
+      .person .nm{font-size:16px; font-weight:700}
+      .person .mt{color:var(--mut); font-size:13px; margin-top:1px}
+      .person .vl{text-align:right}
+      .person .vl .a{font-weight:800; font-size:15.5px}
+      .person .vl .b{font-size:12px; margin-top:1px}
+      .person .vl .src{font-size:12.5px; color:var(--mut); font-weight:600; margin-top:1px}
+      /* ===== Aba Clientes: bloco de cada cliente. Editar e Excluir NÃO
+         ficam mais como botões grandes no cartão: moram dentro do menu
+         dos três pontos, no canto superior direito de cada cartão. ===== */
+      .client-block{padding:13px 2px; border-bottom:1px solid var(--line)}
+      .client-block:last-child{border-bottom:none}
+      .client-top{display:flex; align-items:flex-start; gap:2px}
+      .client-head{display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-align:left; min-height:52px; padding:0}
+      .client-head .nm{font-size:16px; font-weight:700}
+      .client-head .mt{color:var(--mut); font-size:13px; margin-top:1px}
+      .client-head .vl{text-align:right}
+      .client-head .vl .a{font-weight:800; font-size:15.5px}
+      .client-head .vl .b{font-size:12px; margin-top:1px}
+      .client-search{display:flex; align-items:center; gap:9px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:0 13px; margin-top:12px; color:var(--mut)}
+      .client-search svg{flex:0 0 auto; display:block}
+      .client-search input{flex:1; min-width:0; background:transparent; border:none; outline:none; font-size:15.5px; min-height:48px; color:var(--txt); padding:0}
+      .client-search input::placeholder{color:var(--mut2)}
+      /* Busca de cliente dentro do "Adicionar venda": NADA de lista
+         fixa no formulário — ela empurrava Descrição, Valor e o resto
+         para baixo a cada cliente a mais. Agora o campo é um botão
+         "Procurar clientes": tocando nele, a busca abre FLUTUANDO
+         sobre o formulário (a lista rola dentro dela, com altura
+         própria) e tocar no cliente fecha a busca e mostra o cartão
+         dele escolhido, sem mover nenhum campo. Procurar por nome ou
+         CPF e tocar no cliente para escolher. O nome só vem
+         preenchido sozinho quando o formulário abre do perfil do
+         cliente (botão "Adicionar venda" dele). */
+      .cpick-open{
+        display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+        background:var(--card); border:1px solid var(--line); border-radius:12px;
+        padding:0 13px; min-height:52px; color:var(--mut); font-size:15.5px; font-weight:600;
+      }
+      .cpick-open svg{flex:0 0 auto; display:block}
+      .cpick-open:active{background:var(--chip)}
+      .cpick-wrap{position:relative}
+      .cpick-search{margin-top:0}
+      .cpick-cancel{
+        flex:0 0 auto; width:38px; height:38px; min-height:38px; border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        color:var(--mut); background:transparent; padding:0; font-size:16px;
+      }
+      .cpick-cancel:active{background:var(--chip)}
+      .cpick-list{
+        position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:35;
+        max-height:264px; overflow-y:auto; -webkit-overflow-scrolling:touch;
+        border:1px solid var(--line); border-radius:12px;
+        background:var(--card2); box-shadow:var(--shadow);
+      }
+      .cpick-list:empty{display:none}
+      .cpick-row{display:flex; align-items:center; gap:11px; width:100%; text-align:left; padding:10px 12px; min-height:56px; background:var(--card2); color:var(--txt); border-bottom:1px solid var(--line)}
+      .cpick-row:last-child{border-bottom:none}
+      .cpick-row:active{background:var(--chip)}
+      .cpick-row .avatar{width:38px; height:38px; font-size:14px}
+      .cpick-row .nm{font-size:15.5px; font-weight:700; display:block}
+      .cpick-row .mt{color:var(--mut); font-size:12.5px; display:block; margin-top:1px}
+      .cpick-none{padding:13px 12px; color:var(--mut); font-size:14px; background:var(--card2)}
+      .cpick-sel{display:flex; align-items:center; gap:11px; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--card)}
+      .cpick-sel .avatar{width:38px; height:38px; font-size:14px}
+      .cpick-sel .nm{font-size:15.5px; font-weight:700; display:block}
+      .cpick-sel .mt{color:var(--mut); font-size:12.5px; display:block; margin-top:1px}
+      .cpick-change{margin-left:auto; color:var(--org); font-weight:700; font-size:14px; padding:8px 6px; min-height:40px; background:transparent; flex:0 0 auto}
+      /* Menu dos três pontos do cartão do cliente */
+      .client-menu-wrap{position:relative; flex:0 0 auto}
+      .client-menu-btn{width:38px; height:38px; min-height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--mut); background:transparent; padding:0}
+      .client-menu-btn:active{background:var(--chip)}
+      .client-menu-btn svg{display:block}
+      .client-menu{position:absolute; right:0; top:42px; z-index:40; min-width:172px; background:var(--card2); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:6px}
+      .client-menu[hidden]{display:none}
+      .client-menu-item{display:flex; align-items:center; gap:10px; width:100%; padding:11px 12px; border-radius:9px; font-size:15px; font-weight:600; text-align:left; min-height:46px; color:var(--txt); background:transparent}
+      .client-menu-item:active{background:var(--chip)}
+      .client-menu-item.danger{color:var(--red)}
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:6px;
+        border-radius:999px; padding:10px 18px; font-weight:700; font-size:14.5px; min-height:44px;
+      }
+      .btn.org{background:var(--org); color:#fff}
+      .btn.grn{background:var(--grn); color:#06280f}
+      .btn.ghost{background:var(--chip); color:var(--txt)}
+      .btn.red-ghost{background:rgba(255,82,82,.13); color:var(--red)}
+      .btn.block{width:100%}
+      .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+      .overdue{color:var(--red); font-weight:700}
+      .ok{color:var(--grn); font-weight:700}
+      /* ===== Perfil do cliente: cada dívida em cartão próprio, com o
+         status em selo bem visível — vermelho para atrasada, verde
+         para em dia, neutro para quitada. O selo é o que diferencia o
+         status de relance, sem depender só da cor de uma palavrinha
+         no meio da linha de detalhes. ===== */
+      .debt-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-top:10px}
+      .debt-card .d-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+      .debt-card .d-desc{font-size:15.5px; font-weight:700; min-width:0}
+      .debt-card .d-val{font-size:16px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums}
+      .debt-card .d-meta{color:var(--mut); font-size:13px; margin-top:4px; line-height:1.5}
+      .debt-card .d-foot{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:11px; flex-wrap:wrap}
+      /* Dívida clicável no perfil: tocar no cartão abre as opções
+         daquela dívida (receber, editar...). */
+      .debt-card.tap{cursor:pointer}
+      .debt-card.tap:active{background:var(--card2)}
+      .debt-card .d-open{color:var(--mut); font-size:13px; font-weight:700; white-space:nowrap}
+      /* CPF bloqueado no Editar cliente (já cadastrado e validado) */
+      .field input:disabled{opacity:.55; cursor:not-allowed}
+      .field input[readonly]{opacity:.75}
+      .status-badge{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; padding:5px 11px; border-radius:999px; white-space:nowrap}
+      .status-badge::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:0 0 auto}
+      .status-badge.over{background:rgba(255,82,82,.16); color:var(--red)}
+      .status-badge.okb{background:rgba(47,213,116,.15); color:var(--grn)}
+      .status-badge.done{background:var(--chip); color:var(--mut)}
+
+      /* ===== Projection / analysis ===== */
+      .kv{display:flex; justify-content:space-between; align-items:baseline; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px}
+      .kv:last-child{border-bottom:none}
+      .kv .k{color:var(--mut)}
+      .kv .v{font-weight:700}
+      .kv.total .k{color:var(--txt); font-weight:700}
+      .kv.total .v{font-size:18px}
+      .bar-row{margin:12px 0}
+      .bar-row .top{display:flex; justify-content:space-between; font-size:14px; margin-bottom:5px}
+      .bar-track{height:9px; border-radius:99px; background:var(--chip); overflow:hidden}
+      .bar-fill{height:100%; border-radius:99px; background:var(--org)}
+      .evo{display:flex; align-items:flex-end; gap:8px; height:130px; padding-top:10px}
+      .evo .col{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end}
+      .evo .bars{display:flex; gap:3px; align-items:flex-end; height:92px}
+      .evo .b1,.evo .b2{width:13px; border-radius:4px 4px 0 0}
+      .evo .b1{background:var(--grn)} .evo .b2{background:var(--red)}
+      .evo .ml{font-size:11px; color:var(--mut)}
+      .cycle-head{display:flex; justify-content:space-between; align-items:center; width:100%; padding:13px 2px; text-align:left; min-height:52px; font-size:15px; font-weight:700}
+      .cycle-body{padding:2px 2px 12px; color:var(--mut); font-size:14px}
+      .cycle-body .kv{font-size:14px}
+      .kv.tap{width:100%; text-align:left; cursor:pointer; font-size:15px; color:inherit}
+      .proj-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:2px}
+      .proj-trend{font-weight:800; font-size:14px; white-space:nowrap}
+      .proj-svg{width:100%; height:auto; display:block}
+      .proj-pt{cursor:pointer}
+      .proj-months{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px}
+      .proj-mbtn{flex:1 1 15%; min-width:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:8px 2px; border-radius:12px; background:var(--chip); border:1px solid var(--line); min-height:52px; color:var(--txt)}
+      /* Seletor de prazo da Projeção: 4 botões clicáveis (Próximo mês,
+         6, 9 e 12 meses) — grade 2×2 no celular, 4 em linha no PC.
+         Só troca o período exibido; nenhum dado ou valor muda. */
+      .proj-periods{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 2px}
+      @media (min-width:520px){ .proj-periods{grid-template-columns:repeat(4,1fr)} }
+      .proj-pbtn{min-height:48px; padding:10px 8px; border-radius:14px; background:var(--chip); border:1px solid var(--line); color:var(--mut); font-size:14px; font-weight:700; line-height:1.25; text-align:center}
+      .proj-pbtn.on{background:var(--org); color:#fff; border-color:transparent}
+      .proj-mbtn .pm-l{font-size:12px; font-weight:700; color:var(--mut)}
+      .proj-mbtn .pm-v{font-size:11.5px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+      .proj-item{display:flex; align-items:center; gap:10px; width:100%; padding:11px 0; border-bottom:1px solid var(--line); text-align:left; min-height:52px; color:inherit; font-size:15px}
+      .proj-item:last-child{border-bottom:none}
+      .proj-item .pi-main{flex:1; min-width:0}
+      .proj-item .pi-nm{font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .proj-item .pi-mt{color:var(--mut); font-size:12.5px; margin-top:1px}
+      .proj-item .pi-v{font-weight:700; font-size:14.5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+      /* ===== Projeção aperfeiçoada: resumo, mês a mês e próximos movimentos ===== */
+      .proj-sum-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px}
+      .proj-sum-box{background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:12px 13px; min-width:0}
+      .proj-sum-box .sl{font-size:12px; font-weight:700; color:var(--mut)}
+      .proj-sum-box .sv{font-size:17px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .proj-sum-box .sv.grn{color:var(--grn)} .proj-sum-box .sv.red{color:var(--red)}
+      .proj-final{margin-top:10px; background:color-mix(in srgb, var(--org) 10%, var(--card2)); border:1px solid var(--line); border-radius:14px; padding:13px 14px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+      .proj-final .fl{font-size:13px; font-weight:700; color:var(--mut)}
+      .proj-final .fv{font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap}
+      .proj-mcard{padding:16px 18px}
+      .proj-mcard-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+      .proj-mcard-head .mtitle{font-size:16.5px; font-weight:800; text-transform:capitalize; line-height:1.25}
+      .proj-badge{flex:0 0 auto; font-size:11px; font-weight:800; padding:4px 9px; border-radius:999px; background:var(--chip); color:var(--mut); white-space:nowrap}
+      .proj-badge.now{background:var(--org); color:#fff}
+      .proj-badge.neg{background:rgba(255,82,82,.15); color:var(--red)}
+      .proj-badge.pos{background:rgba(47,213,116,.15); color:var(--grn)}
+      .proj-flow{margin-top:12px; display:flex; flex-direction:column; gap:7px}
+      .proj-flow-row{display:grid; grid-template-columns:64px 1fr 86px; gap:8px; align-items:center; font-size:12.5px}
+      .proj-flow-row .fl2{font-weight:700; color:var(--mut)}
+      .proj-flow-row .fv2{font-weight:800; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+      .proj-flow-track{display:block; height:8px; border-radius:99px; background:var(--chip); overflow:hidden}
+      .proj-flow-fill{height:100%; border-radius:99px; min-width:0}
+      .proj-flow-fill.in{background:var(--grn)} .proj-flow-fill.out{background:var(--red)}
+      .proj-mcard .kv{font-size:14px; padding:8px 0}
+      .proj-next{width:100%; margin-top:12px; min-height:44px}
+      .proj-up-row{display:flex; align-items:center; gap:11px; width:100%; padding:11px 0; border-bottom:1px solid var(--line); text-align:left; min-height:54px; color:inherit}
+      .proj-up-row:last-child{border-bottom:none}
+      .proj-up-date{flex:0 0 auto; width:46px; text-align:center; background:var(--card2); border:1px solid var(--line); border-radius:11px; padding:6px 2px}
+      .proj-up-date .dd{font-size:16px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums}
+      .proj-up-date .mm{font-size:10.5px; font-weight:700; color:var(--mut); text-transform:uppercase}
+      .proj-up-main{flex:1; min-width:0}
+      .proj-up-main .nm{font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .proj-up-main .mt{color:var(--mut); font-size:12.5px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .proj-up-v{font-weight:800; font-size:14.5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+      .evo-flat-note{color:var(--mut); font-size:13px; text-align:center; margin-top:10px; line-height:1.45}
+      .evo-compare{font-size:14px; font-weight:700; line-height:1.45; margin-top:12px; padding-top:11px; border-top:1px solid var(--line)}
+
+      /* ===== FAB & sheets ===== */
+      .fab{
+        position:fixed; right:18px; z-index:60;
+        bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 20px);
+        width:62px; height:62px; border-radius:50%; background:var(--org); color:#fff;
+        font-size:32px; font-weight:600; box-shadow:var(--shadow);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .overlay{
+        position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6);
+        display:none; align-items:flex-end; justify-content:center;
+      }
+      .overlay.open{display:flex}
+      .sheet{
+        background:var(--bg2); width:100%; max-width:560px; max-height:92vh; overflow-y:auto;
+        border-radius:24px 24px 0 0; padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        animation:up .22s ease;
+      }
+      .sheet.full{max-height:100vh; height:100%; border-radius:0}
+      @keyframes up{from{transform:translateY(26px); opacity:.4} to{transform:none; opacity:1}}
+      @media (prefers-reduced-motion: reduce){ .sheet{animation:none} }
+      .sheet h3{margin:2px 0 14px; font-size:19px; font-weight:800}
+      .menu-item{display:flex; align-items:center; gap:13px; width:100%; padding:14px 6px; font-size:16px; font-weight:600; text-align:left; border-bottom:1px solid var(--line); min-height:56px}
+      .menu-item:last-child{border-bottom:none}
+      .menu-item .ic{font-size:21px; width:30px; text-align:center}
+      .field{margin-bottom:13px}
+      .field label{display:block; font-size:13px; color:var(--mut); font-weight:600; margin-bottom:6px}
+      .field input,.field select,.field textarea{
+        width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px;
+        padding:12px; font-size:16px; outline:none; min-height:48px;
+      }
+      .field input:focus,.field select:focus{border-color:var(--org)}
+      .field .hint-val{font-size:13px; color:var(--mut); margin-top:5px}
+      /* Nota curta no topo do formulário de Depositar: explica em uma
+         linha que depósito só muda o dinheiro de lugar (saldo não muda). */
+      .form-note{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:13.5px; line-height:1.5; color:var(--mut); margin-bottom:14px}
+      .form-note b{color:var(--txt)}
+      .impact{font-size:13.5px; font-weight:600; color:var(--mut); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 13px; margin:-2px 0 13px; line-height:1.5; display:none}
+      .impact.show{display:block}
+      .impact b{color:var(--txt)}
+      .err-msg{color:var(--red); font-size:13.5px; font-weight:600; background:rgba(255,82,82,.12); border-radius:10px; padding:10px 12px; margin-bottom:13px; line-height:1.4}
+      /* ===== Regras da senha (cadastro): painel ao lado do campo de senha
+         em telas largas; embaixo do campo no celular. Cada regra ganha um
+         ✓ verde ao vivo, conforme a pessoa digita. ===== */
+      .pw-grid{display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:13px}
+      .pw-grid .field{margin-bottom:0}
+      @media (min-width:640px){ .pw-grid{grid-template-columns:minmax(0,1fr) 228px; align-items:start} }
+      .pw-rules{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:13.5px}
+      .pw-rules .pw-title{font-weight:700; font-size:13px; color:var(--txt); margin-bottom:7px}
+      .pw-rules ul{list-style:none; margin:0; padding:0}
+      .pw-rule{display:flex; align-items:center; gap:8px; color:var(--mut); padding:3px 0; line-height:1.35}
+      .pw-rule .pw-ic{flex:0 0 auto; width:19px; height:19px; border-radius:50%; border:1.5px solid var(--mut2); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:transparent}
+      .pw-rule.ok{color:var(--grn)}
+      .pw-rule.ok .pw-ic{background:var(--grn); border-color:var(--grn); color:#06280f}
+      .pw-ex{margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--mut); font-size:13px}
+      .pw-ex b{color:var(--txt)}
+      /* ===== Aviso de confirmação de e-mail (após criar a conta) ===== */
+      .verify-box{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 18px; text-align:center; margin-bottom:4px}
+      .verify-box .v-ic{width:54px; height:54px; margin:0 auto 12px; border-radius:50%; background:color-mix(in srgb, var(--org) 15%, transparent); color:var(--org2); display:flex; align-items:center; justify-content:center}
+      .verify-box .v-ic svg{width:27px; height:27px; display:block}
+      .verify-box p{margin:0 0 10px; font-size:15px; line-height:1.55}
+      .verify-box p:last-child{margin-bottom:0}
+      .verify-box .v-mail{font-weight:800; word-break:break-all}
+      .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+      /* Campos lado a lado com os controles sempre alinhados: a coluna
+         vira flex vertical e o controle vai para a base, então um
+         rótulo que quebra em duas linhas (ex.: "Aposentadoria mensal
+         (R$)" ao lado de "Dia da aposentadoria", no PC e no celular)
+         não deixa o campo vizinho torto — os dois controles ficam na
+         mesma altura. */
+      .row2 .field{display:flex; flex-direction:column}
+      .row2 .field input,.row2 .field select,.row2 .field textarea{margin-top:auto}
+      .switch-row{display:flex; align-items:center; justify-content:space-between; padding:10px 0; font-size:15px; font-weight:600}
+      .switch{position:relative; width:52px; height:30px; flex:0 0 auto}
+      .switch input{opacity:0; width:100%; height:100%; position:absolute; margin:0; cursor:pointer; min-height:30px}
+      .switch .tr{position:absolute; inset:0; background:var(--chip); border-radius:99px; pointer-events:none; transition:.15s}
+      .switch .tr::after{content:""; position:absolute; width:24px; height:24px; border-radius:50%; background:#fff; top:3px; left:3px; transition:.15s}
+      .switch input:checked + .tr{background:var(--grn)}
+      .switch input:checked + .tr::after{left:25px}
+      /* Interruptor do "Manter conectado" (login): o próprio checkbox
+         é a trilho visível do interruptor — mesma aparência do .switch,
+         mas sem camada invisível por cima, para o toque cair direto
+         no controle em qualquer tela. */
+      .keep-sw{
+        appearance:none; -webkit-appearance:none; flex:0 0 auto;
+        width:52px; height:30px; min-height:30px; border-radius:99px;
+        background:var(--chip); border:1px solid var(--line);
+        position:relative; cursor:pointer; margin:0; padding:0; transition:.15s;
+      }
+      .keep-sw::after{content:""; position:absolute; width:24px; height:24px; border-radius:50%; background:#fff; top:2px; left:2px; transition:.15s}
+      .keep-sw:checked{background:var(--grn); border-color:transparent}
+      .keep-sw:checked::after{left:24px}
+      .radio-cards{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+      .radio-cards label{
+        background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 6px;
+        text-align:center; font-size:13.5px; font-weight:700; cursor:pointer; display:block;
+      }
+      .radio-cards input{display:none}
+      .radio-cards label.sel{border-color:var(--org); background:rgba(255,122,0,.13); color:var(--org2)}
+      .sheet .foot{display:flex; gap:10px; margin-top:16px}
+      .sheet .foot .btn{flex:1}
+      /* ===== Configurações: página única de seções separadas (padrão de
+         app de banco / WhatsApp). Cada assunto mora numa seção só, com
+         título próprio e cartão próprio — nada se repete entre seções. */
+      .set-sec{margin-top:22px}
+      .set-sec-h{font-size:13.5px; font-weight:700; color:var(--mut); margin:0 2px 8px}
+      .set-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px}
+      .set-card .field:last-child{margin-bottom:0}
+      /* Nos pares lado a lado (.row2) das Configurações, os DOIS campos
+         mantêm a mesma margem de baixo: sem esta regra, o campo da
+         direita — que é o :last-child da sua fileira — perdia os 13px
+         da margem, ficava 13px mais alto ao esticar na grade e o seu
+         controle (empurrado para a base) descia 13px, deixando o par
+         torto (valor/dia, INSS/FGTS, INSS/IRRF do Perfil). */
+      .set-card .row2 .field:last-child{margin-bottom:13px}
+      .set-card .field input,.set-card .field select,.set-card .theme-field,.set-card .theme-list{background:var(--card2)}
+      .set-card .menu-item{padding-left:0; padding-right:0}
+      .set-card .btnrow:first-child{margin-top:0}
+      /* ===== Configurações: abas Geral | Aparência ===== */
+      .set-tabs{display:flex; background:var(--chip); border-radius:999px; padding:3px; gap:2px; margin-top:2px}
+      .set-tabs button{flex:1; padding:9px 4px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--mut); min-height:42px; white-space:nowrap}
+      @media (max-width:380px){ .set-tabs button{font-size:12.5px; padding:9px 2px} }
+      .set-tabs button.on{background:var(--org); color:#fff}
+      .set-panel{display:none}
+      .set-panel.on{display:block}
+      .theme-picker{position:relative}
+      .theme-field{width:100%; display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:0 14px; min-height:48px; text-align:left; color:var(--txt); font-size:15px; font-weight:600}
+      .theme-field-nm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .theme-chev{color:var(--mut); display:flex; align-items:center; flex:0 0 auto; transition:transform .18s ease}
+      .theme-field[aria-expanded="true"] .theme-chev{transform:rotate(180deg)}
+      @media (prefers-reduced-motion: reduce){ .theme-chev{transition:none} }
+      .theme-list{display:none; margin-top:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden}
+      .theme-list.open{display:block}
+      .theme-row{display:flex; align-items:center; gap:10px; width:100%; padding:10px 14px; min-height:44px; text-align:left; background:transparent; color:var(--txt); font-size:14.5px; font-weight:600; border-bottom:1px solid var(--line)}
+      .theme-row:last-child{border-bottom:none}
+      .theme-row .theme-nm{flex:1; min-width:0; font-size:14.5px; font-weight:600}
+      .theme-row .theme-check{color:var(--org); font-weight:800; flex:0 0 auto; width:18px; text-align:center; font-size:15px; line-height:1}
+      .toast{
+        position:fixed; left:50%; transform:translateX(-50%); z-index:120;
+        bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 96px);
+        background:var(--card2); color:var(--txt); border:1px solid var(--line);
+        padding:11px 18px; border-radius:999px; font-size:14px; font-weight:600; box-shadow:var(--shadow);
+        display:none; max-width:88vw; text-align:center;
+      }
+      .toast.show{display:block}
+      /* ===== Lançar saldo — padrão "Nova Receita": tela cheia de
+         linhas (ícone circular à esquerda, rótulo e valor à direita),
+         com painéis que abrem embaixo da própria linha (Categoria com
+         busca e ícones circulares coloridos, Subcategoria, Conta,
+         Repetição e a calculadora do Valor). Tudo com as variáveis do
+         tema, então funciona igual nos cinco temas. ===== */
+      .nr-head{display:flex; align-items:center; gap:12px; margin:2px 0 4px}
+      .nr-x{width:40px; height:40px; min-height:40px; border-radius:50%; background:var(--chip); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--txt); flex:0 0 auto; padding:0}
+      .nr-head h3{flex:1; margin:0; font-size:20px; font-weight:800; min-width:0}
+      .nr-save{background:var(--grn); color:#06280f; font-weight:800; font-size:15px; padding:0 22px; min-height:42px; border-radius:999px; flex:0 0 auto}
+      .nr-row{display:flex; align-items:center; gap:13px; padding:13px 2px; border-bottom:1px solid var(--line); min-height:62px; width:100%; text-align:left; background:none; color:var(--txt); font-size:15px}
+      button.nr-row{cursor:pointer}
+      .nr-ic{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; flex:0 0 auto; background:var(--chip); color:var(--txt); overflow:hidden}
+      .nr-ic svg{width:20px; height:20px; flex:0 0 auto}
+      .nr-main{flex:1; min-width:0}
+      .nr-lbl{font-size:12.5px; color:var(--mut); font-weight:600; line-height:1.25}
+      .nr-val{font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3}
+      .nr-val.ph{color:var(--mut2); font-weight:500}
+      .nr-chev{color:var(--mut); flex:0 0 auto; font-size:14px}
+      .nr-plus{color:var(--mut); flex:0 0 auto; font-size:21px; font-weight:600; padding:4px 6px; min-height:36px; line-height:1}
+      .nr-desc-inp{flex:1; min-width:0; background:transparent; border:none; outline:none; font-size:16.5px; color:var(--txt); padding:6px 0; min-height:40px}
+      .nr-desc-inp::placeholder{color:var(--mut2)}
+      .nr-amount-inp{flex:1; min-width:0; background:transparent; border:none; outline:none; font-size:21px; font-weight:800; color:var(--txt); padding:6px 0; min-height:44px; font-variant-numeric:tabular-nums}
+      .nr-amount-inp::placeholder{color:var(--mut2); font-weight:700}
+      .nr-panel{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:8px; margin:4px 0 8px}
+      .nr-search{display:flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--line); border-radius:11px; padding:0 12px; margin:2px 2px 6px; color:var(--mut)}
+      .nr-search input{flex:1; min-width:0; background:transparent; border:none; outline:none; font-size:15.5px; min-height:44px; color:var(--txt); padding:0}
+      .nr-search input::placeholder{color:var(--mut2)}
+      .nr-opt{display:flex; align-items:center; gap:12px; width:100%; padding:8px 6px; text-align:left; min-height:56px; border-radius:11px; color:var(--txt); background:none}
+      .nr-opt:active{background:var(--chip)}
+      .nr-opt .nm{flex:1; min-width:0; font-size:15.5px; font-weight:600}
+      .nr-opt .bal{color:var(--mut); font-size:13px; font-weight:600; white-space:nowrap}
+      .nr-opt .ck{color:var(--grn); font-weight:900; flex:0 0 auto; font-size:16px; width:18px; text-align:center}
+      .nr-newrow{display:flex; gap:8px; padding:8px 2px 4px}
+      .nr-newrow input{flex:1; min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:11px; padding:10px 12px; font-size:15px; outline:none; min-height:46px; color:var(--txt)}
+      .nr-newrow .btn{flex:0 0 auto}
+      .nr-calc-expr{font-size:14.5px; color:var(--mut); min-height:21px; text-align:right; padding:4px 6px 0; font-variant-numeric:tabular-nums; word-break:break-all}
+      .nr-calc-res{font-size:25px; font-weight:800; text-align:right; padding:2px 6px 10px; font-variant-numeric:tabular-nums}
+      .nr-calc{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+      .nr-calc button{min-height:52px; border-radius:12px; background:var(--card2); border:1px solid var(--line); font-size:19px; font-weight:700; color:var(--txt); padding:0}
+      .nr-calc button.op{color:var(--org2)}
+      .nr-calc button.apply{background:var(--grn); color:#06280f; border-color:transparent; font-size:16px; grid-column:span 2}
+      .nr-date-inps{display:flex; gap:8px; flex:0 1 auto}
+      .nr-date-inps input{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 9px; font-size:14.5px; min-height:42px; color:var(--txt); outline:none; font-variant-numeric:tabular-nums}
+      .nr-split{display:flex; align-items:center; gap:9px; padding:9px 2px; border-bottom:1px solid var(--line)}
+      .nr-split:last-of-type{border-bottom:none}
+      .nr-split .nr-split-cat{flex:1; min-width:0; display:flex; align-items:center; gap:10px; text-align:left; background:none; color:var(--txt); padding:2px 0; min-height:46px}
+      .nr-split .nr-split-cat .nm{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .nr-split input{width:118px; flex:0 0 auto; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:15px; min-height:44px; color:var(--txt); outline:none; text-align:right; font-variant-numeric:tabular-nums}
+      .nr-split .nr-split-x{flex:0 0 auto; width:36px; height:36px; min-height:36px; border-radius:50%; color:var(--red); font-size:15px; display:flex; align-items:center; justify-content:center; padding:0}
+      .nr-total-line{display:flex; justify-content:space-between; gap:10px; font-size:13.5px; color:var(--mut); font-weight:600; padding:9px 2px 2px; line-height:1.45}
+      .nr-total-line b{color:var(--txt)}
+      .nr-total-line.bad b{color:var(--red)}
+      /* ===== Categorias (aba das Configurações) e Gráficos =====
+         Lista no padrão do Minhas Finanças: círculo colorido com o
+         ícone, nome, total do mês e menu de três pontos. Vale para
+         categorias, subcategorias e opções das origens. */
+      .ctx-banner{background:color-mix(in srgb, var(--org) 13%, transparent); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:14px; line-height:1.5; margin-bottom:14px}
+      .ctx-banner b{color:var(--txt)}
+      .cat-block{padding:10px 0; border-bottom:1px solid var(--line)}
+      .cat-block:last-child{border-bottom:none}
+      .cat-top{display:flex; align-items:flex-start; gap:2px}
+      .cat-head{display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-align:left; min-height:52px; padding:0; background:none; color:var(--txt)}
+      .cat-circ{width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; flex:0 0 auto; color:#26313d; overflow:hidden}
+      .cat-circ svg{width:22px; height:22px; flex:0 0 auto}
+      .cat-circ.sm{width:36px; height:36px; font-size:16px}
+      .cat-circ.sm svg{width:18px; height:18px}
+      .cat-head .nm{font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .cat-head .mt{color:var(--mut); font-size:13px; margin-top:1px}
+      .cat-head .chev{color:var(--mut); font-size:14px; flex:0 0 auto}
+      .kebab-wrap{position:relative; flex:0 0 auto}
+      .kebab-btn{width:38px; height:38px; min-height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--mut); background:transparent; padding:0; font-size:19px; font-weight:900; letter-spacing:1px}
+      .kebab-btn:active{background:var(--chip)}
+      .kebab-menu{position:absolute; right:0; top:42px; z-index:60; min-width:190px; background:var(--card2); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:6px}
+      .kebab-menu[hidden]{display:none}
+      .kebab-item{display:flex; align-items:center; gap:10px; width:100%; padding:11px 12px; border-radius:9px; font-size:15px; font-weight:600; text-align:left; min-height:46px; color:var(--txt); background:transparent}
+      .kebab-item:active{background:var(--chip)}
+      .kebab-item.danger{color:var(--red)}
+      .cat-subs{padding:2px 0 4px 58px}
+      .sub-block{display:flex; align-items:center; gap:10px; padding:7px 0; min-height:48px}
+      .sub-block .nm{flex:1; min-width:0; font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .sub-block .vl{color:var(--mut); font-size:13px; font-weight:600; white-space:nowrap}
+      .cat-add-sub{display:flex; align-items:center; gap:10px; padding:9px 0; font-size:14.5px; font-weight:700; color:var(--org2); background:none; min-height:44px}
+      .cat-group-h{display:flex; align-items:center; gap:10px; margin:18px 0 2px}
+      .cat-group-h .t{flex:1; font-size:16.5px; font-weight:800; min-width:0}
+      .cat-plus{width:40px; height:40px; min-height:40px; border-radius:50%; background:var(--grn); color:#06280f; font-size:23px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:0 0 auto; padding:0}
+      .cat-plus.sm{width:34px; height:34px; min-height:34px; font-size:19px}
+      .pill-tag{display:inline-block; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; background:var(--chip); color:var(--mut); vertical-align:2px; margin-left:6px; white-space:nowrap}
+      .icon-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+      .icon-grid button{min-height:48px; border-radius:12px; background:var(--card); border:1px solid var(--line); font-size:21px; display:flex; align-items:center; justify-content:center; padding:0}
+      .icon-grid button.sel{border-color:var(--org); background:color-mix(in srgb, var(--org) 16%, transparent)}
+      .color-grid{display:flex; flex-wrap:wrap; gap:9px}
+      .color-grid button{width:40px; height:40px; min-height:40px; border-radius:50%; border:2px solid transparent; padding:0; flex:0 0 auto}
+      .color-grid button.sel{border-color:var(--txt); box-shadow:0 0 0 2px var(--bg2), 0 0 0 4px var(--txt)}
+      .graf-nav{display:flex; align-items:center; justify-content:space-between; margin:14px 0 2px}
+      .graf-nav .ttl{font-size:17px; font-weight:800; text-transform:capitalize}
+      .graf-nav button{width:40px; height:40px; border-radius:50%; background:var(--chip); border:1px solid var(--line); font-size:19px; display:flex; align-items:center; justify-content:center; color:var(--txt)}
+      .evo-daily{display:flex; align-items:flex-end; gap:2px; height:118px; padding-top:8px}
+      .evo-daily .dcol{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end}
+      .evo-daily .dbar{width:100%; max-width:16px; border-radius:3px 3px 0 0; background:var(--red); min-height:2px}
+      .evo-daily .dl{font-size:10.5px; color:var(--mut); line-height:1; min-height:11px; text-align:center; font-variant-numeric:tabular-nums}
+      /* Evolução: seletor de período (Dia / Semana / Mês / Ano) */
+      .evo-periods{display:flex; background:var(--chip); border-radius:999px; padding:3px; gap:2px; margin:12px 0 4px}
+      .evo-periods button{flex:1; min-width:0; padding:7px 2px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--mut); min-height:38px; white-space:nowrap}
+      .evo-periods button.on{background:var(--org); color:#fff}
+      /* ===== Evolução organizada: cada informação no seu lugar =====
+         1) contexto do período, 2) totais separados em caixas,
+         3) gráfico de onda (entradas x saídas) em painel próprio,
+         4) legenda separada e 5) detalhe por período em linhas. */
+      .evo-context{color:var(--mut); font-size:13.5px; font-weight:600; margin-top:2px}
+      .evo-summary{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px}
+      .evo-sum{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 11px; min-width:0}
+      .evo-sum .sl{font-size:12px; font-weight:700; color:var(--mut); white-space:nowrap}
+      .evo-sum .sv{font-size:15px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .evo-sum .sv.grn{color:var(--grn)} .evo-sum .sv.red{color:var(--red)}
+      .evo-chartbox{background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:14px 12px 10px; margin-top:12px}
+      /* Onda da Evolução: SVG em largura total; os rótulos do eixo
+         são texto do próprio SVG, para ficarem sempre alinhados
+         com os pontos da linha. */
+      .evo-wave{width:100%; height:auto; display:block}
+      .evo-wave .wv-lbl{font-size:12.5px; font-weight:600; fill:var(--mut); font-variant-numeric:tabular-nums}
+      .evo-legend{display:flex; gap:18px; align-items:center; margin-top:12px; padding-top:11px; border-top:1px solid var(--line); font-size:13px; font-weight:600; color:var(--mut)}
+      .evo-legend .li{display:inline-flex; align-items:center; gap:7px}
+      .evo-legend .dt{width:16px; height:3px; border-radius:2px; flex:0 0 auto}
+      .evo-detail{margin-top:4px}
+      .evo-dhead,.evo-drow{display:grid; grid-template-columns:minmax(64px,1.2fr) 1fr 1fr 1fr; gap:8px; align-items:baseline; padding:9px 2px}
+      .evo-dhead{font-size:11.5px; font-weight:700; color:var(--mut2); border-bottom:1px solid var(--line); padding-bottom:6px}
+      .evo-dhead span:not(:first-child),.evo-drow .dv{text-align:right}
+      .evo-drow{border-bottom:1px solid var(--line); font-size:13.5px}
+      .evo-drow:last-child{border-bottom:none}
+      .evo-drow .dl2{font-weight:700; white-space:nowrap}
+      .evo-drow .dl2 small{display:block; font-size:11.5px; font-weight:600; color:var(--mut)}
+      .evo-drow .dv{font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+      .evo-drow .dv.grn{color:var(--grn)} .evo-drow .dv.red{color:var(--red)}
+      .evo-drow .dv small{display:block; font-size:11px; font-weight:600; color:var(--mut)}
+      @media (max-width:380px){ .evo-sum .sv{font-size:13.5px} .evo-dhead,.evo-drow{grid-template-columns:minmax(56px,1.1fr) 1fr 1fr 1fr; gap:6px; font-size:12.5px} }
+      /* ===== Ativos ===== */
+      .asset-total-card{padding:20px 18px}
+      .asset-total-label{color:var(--mut); font-size:14px; font-weight:600}
+      .asset-total-val{font-size:34px; font-weight:800; letter-spacing:-.5px; margin-top:4px; line-height:1.1}
+      .asset-cat{padding:6px 18px}
+      .asset-head{display:flex; align-items:center; gap:12px; width:100%; padding:14px 0; text-align:left; min-height:60px}
+      .asset-ic{width:42px; height:42px; border-radius:50%; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:19px; flex:0 0 auto}
+      .asset-head .nm{flex:1; font-size:15.5px; font-weight:700; min-width:0}
+      .asset-head .vl{font-weight:800; font-size:15px; white-space:nowrap}
+      .asset-head .chev{color:var(--mut); font-size:15px; flex:0 0 auto}
+      .asset-body{border-top:1px solid var(--line); padding:6px 0 12px}
+      .asset-item{display:flex; align-items:center; gap:12px; width:100%; padding:11px 0; border-bottom:1px solid var(--line); text-align:left; min-height:52px}
+      .asset-item:last-child{border-bottom:none}
+      .asset-item .main{flex:1; min-width:0}
+      .asset-item .nm{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .asset-item .mt{color:var(--mut); font-size:12.5px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .asset-item .vl{font-weight:700; font-size:15px; white-space:nowrap}
+      /* ===== Ativos: grupos recolhíveis (Finanças, Automóveis, Imóveis, Outros) ===== */
+      .asset-group-head{display:flex; align-items:center; gap:11px; margin:22px 2px 2px; padding:4px 0; width:100%; min-height:52px; background:none; border:none; color:inherit; font:inherit; text-align:left; cursor:pointer}
+      .asset-group-head .g-ic{width:38px; height:38px; border-radius:12px; background:var(--chip); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:18px; flex:0 0 auto}
+      .asset-group-head .g-ic svg{width:20px; height:20px; display:block}
+      .asset-group-head .g-nm{flex:1; min-width:0; font-size:16.5px; font-weight:800; letter-spacing:-.01em}
+      .asset-group-head .g-vl{font-weight:800; font-size:14.5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+      .asset-group-head .g-chev{color:var(--mut); font-size:15px; flex:0 0 auto}
+      .asset-group-empty{color:var(--mut); font-size:14px; padding:2px 2px 0}
+      .asset-type-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:12px 0 0; font-size:13px; font-weight:800; color:var(--mut)}
+      .asset-subhead{display:flex; align-items:center; gap:12px; padding:12px 0 2px}
+      .asset-subhead .nm{flex:1; font-size:15.5px; font-weight:700; min-width:0}
+      .asset-subhead .vl{font-weight:800; font-size:15px; white-space:nowrap}
+      /* ===== Sugestões ===== */
+      .sug-item{padding:12px 0; border-bottom:1px solid var(--line)}
+      .sug-item:last-child{border-bottom:none}
+      .sug-item .txt{font-size:15px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
+      .sug-item .dt{color:var(--mut); font-size:12.5px; margin-top:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+      .faq-item{border-bottom:1px solid var(--line)}
+      .faq-item:last-child{border-bottom:none}
+      .faq-q{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:14px 2px; font-size:15.5px; font-weight:700; text-align:left; color:var(--txt); background:none; border:none; cursor:pointer; font-family:inherit}
+      .faq-chev{color:var(--mut); font-size:20px; font-weight:400; flex:0 0 auto; transition:transform .18s ease}
+      .faq-a{padding:0 2px 14px; font-size:14.5px; line-height:1.6; color:var(--mut)}
+      .view{display:none}
+      .view.on{display:block}
+      /* ===== Rodapé e páginas legais ===== */
+      .app-footer{margin-top:36px; padding:20px 8px 4px; border-top:1px solid var(--line); text-align:center}
+      .foot-copy{color:var(--mut); font-size:13px}
+      .foot-ver{color:var(--mut2); font-size:12.5px; margin-top:3px}
+      .foot-links{display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px}
+      .foot-links button{color:var(--mut); font-size:13px; font-weight:600; text-decoration:underline; text-underline-offset:3px; padding:8px 6px; min-height:40px}
+      .foot-links .sep{color:var(--mut2); font-size:13px}
+      .legal{font-size:14.5px; line-height:1.65; color:var(--txt); padding-bottom:8px}
+      .legal .upd{color:var(--mut); font-size:13px; margin:0 0 6px}
+      .legal h4{font-size:15.5px; font-weight:800; margin:20px 0 6px; letter-spacing:-.01em}
+      .legal p{margin:0 0 10px}
+      .legal ul{margin:0 0 10px; padding-left:20px}
+      .legal li{margin-bottom:5px}
+      .legal a{color:var(--org2); font-weight:600}
+      /* ===== Tipografia e foco (a base de cartões fica antes dos temas) ===== */
+      header{border-bottom:1px solid var(--line)}
+      ::selection{background:var(--org); color:#fff}
+      :focus-visible{outline:2px solid var(--org); outline-offset:2px}
+      .saldo-big,.tx-val,.mini .v,.kv .v,.asset-total-val,.donut-total,.caixinha-card .val,.leg-row .vl,.person .vl .a{font-variant-numeric:tabular-nums}
+      .sec-title,.sheet h3,.donut-head h2{letter-spacing:-.02em}
+      .btn,.tab,.fab,.dep-btn,.plus-round{transition:transform .12s ease,background .2s ease,box-shadow .2s ease}
+      .tx:active,.person:active,.leg-row:active{background:var(--chip)}
+      .field input:focus,.field select:focus,.field textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb, var(--org) 22%, transparent)}
+      .sheet::before{content:""; display:block; width:42px; height:4px; border-radius:99px; background:var(--line); margin:0 auto 16px}
+      @media (prefers-reduced-motion: no-preference){ .btn:active,.tab:active,.fab:active{transform:scale(.97)} }
+      h1.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+      /* ===== Desktop (a partir de 900px): layout de PC usando a janela inteira.
+         Abaixo de 900px nada muda: o layout de celular continua exatamente igual. ===== */
+      @media (min-width:900px){
+        .wrap{max-width:1200px; padding:0 32px 90px}
+        header{max-width:1200px; padding:14px 32px 12px; display:flex; flex-wrap:wrap; align-items:center; column-gap:26px}
+        .theme-deco{flex:0 0 100%; margin:-14px -32px 12px}
+        .brand{flex:0 0 auto; padding:2px}
+        .tabrow{flex:1 1 auto; align-items:center; justify-content:flex-end}
+        nav.tabs{justify-content:flex-end}
+        .saldo-big{font-size:46px}
+        /* Cartão do gráfico: rosca à esquerda, legenda à direita */
+        .card:has(.donut-head){display:grid; grid-template-columns:320px minmax(0,1fr); column-gap:28px; align-items:start}
+        .card:has(.donut-head) .donut-head{grid-column:1/-1}
+        .card:has(.donut-head)>.seg{grid-column:1/-1; justify-self:start}
+        .card:has(.donut-head) .donut-box{align-self:center; padding-top:14px}
+        .card:has(.donut-head) .donut-side{align-self:center}
+        .card:has(.donut-head) .legend{margin-top:14px}
+        /* Ativos: cartões das categorias em grade de 2 colunas */
+        #main[data-view="ativos"]{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start}
+        #main[data-view="ativos"] .asset-total-card{grid-column:1/-1}
+        #main[data-view="ativos"] .btnrow{grid-column:1/-1; margin-top:0}
+        #main[data-view="ativos"] .asset-group-head{grid-column:1/-1; margin-top:6px}
+        #main[data-view="ativos"] .asset-group-empty{grid-column:1/-1}
+        #main[data-view="ativos"] .asset-cat{margin-top:0}
+        /* Análise: gráfico em largura total; evolução e despesas lado a lado */
+        #main[data-view="analise"]{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start}
+        #main[data-view="analise"]>.card{margin-top:0}
+        #main[data-view="analise"]>.card:first-child{grid-column:1/-1; margin-top:14px}
+        /* Folhas (formulários, calendário, configurações) viram janelas centralizadas */
+        .overlay{align-items:center; padding:28px 16px}
+        .sheet{max-width:660px; border-radius:24px; max-height:88vh}
+        .sheet.full{height:auto; max-height:92vh; border-radius:24px}
+        .fab{right:max(26px, calc((100vw - 1200px)/2 + 26px))}
+      }
+      @media (min-width:1240px){
+        /* Telas bem largas: ativos em 3 colunas */
+        #main[data-view="ativos"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+      }
+    
