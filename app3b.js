@@ -1,280 +1,3 @@
-    /* ---- Adicionar venda (dentro do perfil do cliente) ---- */
-    function openLoanForm(prefClient){
-      /* Cliente da venda: vindo do perfil do cliente (botão
-         "Adicionar venda" dele), o cliente já entra escolhido — é o
-         ÚNICO caminho com nome automático. De qualquer outro lugar
-         (botão "Adicionar venda" da aba Clientes), ninguém vem
-         escolhido: a pessoa PROCURA o cliente por nome ou CPF e toca
-         nele para escolher; sem escolher, o Salvar não grava. */
-      var selClientId = (prefClient && clientById(prefClient))? prefClient : null;
-      /* Se o cliente tem uma origem guardada no cadastro, ela já vem
-         selecionada aqui; senão, o formulário abre no grupo Vendas,
-         na origem genérica "Venda", com o botão "A prazo" marcado —
-         o principal agora é a venda, e o Empréstimo fica como última
-         opção da lista de origens. */
-      var prefClientObj = prefClient? clientById(prefClient) : null;
-      var defOrigin = (prefClientObj && isOriginId(prefClientObj.origin))? prefClientObj.origin : "venda_geral";
-      openSheet(sheetHead("Adicionar venda")
-        + '<div class="field"><label>Cliente</label><div id="lClientPick"></div></div>'
-        + '<div class="field"><label>Descrição</label><input id="lDesc" type="text" placeholder="Ex.: Venda a prazo"></div>'
-        + '<div class="field"><label>Valor (R$)</label><input id="lVal" type="text" inputmode="decimal" placeholder="0,00"></div>'
-        + '<div class="row2" id="lDateRow"><div class="field"><label>Data da venda</label><input id="lDate" type="date" value="'+todayStr()+'"></div>'
-        + '<div class="field" id="lDueWrap"><label>Vencimento</label><input id="lDue" type="date" value="'+addMonths(todayStr(),1)+'"></div></div>'
-        + '<div class="switch-row" id="lJurosRow"><span>Tem juros</span><span class="switch"><input type="checkbox" id="lHasRate"><span class="tr"></span></span></div>'
-        + '<div class="field" id="lRateWrap" style="display:none"><label>Juros mensal desta venda (%)</label><input id="lRate" type="text" inputmode="decimal" placeholder="Ex.: 10"><div class="hint-val" id="lPreview"></div></div>'
-        + originFieldHTML("lFrom", defOrigin, "Origem da venda")
-        + '<div class="field" id="lPayWrap" style="display:none"><label id="lPayLabel">Foi recebido à vista ou a prazo?</label><div class="radio-cards" id="lPayModes" style="grid-template-columns:1fr 1fr"><label data-p="avista"><input type="radio">À vista</label><label data-p="aprazo"><input type="radio">A prazo</label></div></div>'
-        + '<div class="field" id="lDestWrap" style="display:none"><label>Forma de pagamento</label><select id="lDest">'+accOptionsPixDinheiro("conta")+'</select></div>'
-        + '<div class="field" id="lItemWrap" style="display:none"><label id="lItemLabel">O que foi vendido</label><input id="lItem" type="text" placeholder="Ex.: Camisas, Saias"></div>'
-        + '<div class="field" id="lSvcDescWrap" style="display:none"><label>Descrição do serviço prestado</label><textarea id="lSvcDesc" rows="2" placeholder="Descreva o que foi feito"></textarea></div>'
-        + '<div class="impact" id="lImpact"></div>'
-        + '<div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancelar</button><button class="btn org" id="lSave">Salvar</button></div>', true);
-      /* ---- Seletor de cliente: botão "Procurar clientes" ----
-         Sem cliente escolhido, o campo é SÓ o botão "Procurar
-         clientes" — nenhuma lista mora no formulário, então nenhum
-         campo abaixo (Descrição, Valor, datas...) desce, tenha a
-         lista o tamanho que tiver. Tocando no botão, a busca abre
-         por cima do formulário: a lista flutua sobre os campos e
-         rola dentro dela mesma. A busca é a mesma da aba Clientes
-         (nome sem diferenciar acento/maiúsculas, CPF só pelos
-         números). Tocando no cliente, a busca fecha e o cartão dele
-         aparece no lugar do botão, com "Trocar" para procurar outro.
-         Nada disso mexe em dado nenhum: só define para quem a
-         venda vai. */
-      var pickBox = document.getElementById("lClientPick");
-      var pickOpen = false;
-      var SEARCH_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
-      function pickMeta(c){
-        var m = [];
-        if(c.cpf) m.push("CPF "+formatCPF(c.cpf));
-        if(c.phone) m.push(formatPhoneBR(c.phone));
-        return m.join(" · ");
-      }
-      function renderClientPick(){
-        var sel = selClientId? clientById(selClientId) : null;
-        if(sel){
-          pickOpen = false;
-          pickBox.innerHTML = '<div class="cpick-sel"><span class="avatar">'+esc(initials(sel.name))+'</span>'
-            + '<span style="flex:1;min-width:0"><span class="nm">'+esc(sel.name)+'</span>'
-            + (pickMeta(sel)? '<span class="mt">'+esc(pickMeta(sel))+'</span>' : "")
-            + '</span><button type="button" class="cpick-change" id="lClientChange">Trocar</button></div>';
-          document.getElementById("lClientChange").addEventListener("click", function(){
-            selClientId = null; pickOpen = true; renderClientPick();
-            var inp = document.getElementById("lClientSearch"); if(inp) inp.focus();
-          });
-          return;
-        }
-        if(!pickOpen){
-          pickBox.innerHTML = '<button type="button" class="cpick-open" id="lClientOpen">'+SEARCH_SVG+'<span>Procurar clientes</span></button>';
-          document.getElementById("lClientOpen").addEventListener("click", function(){
-            pickOpen = true; renderClientPick();
-            var inp = document.getElementById("lClientSearch"); if(inp) inp.focus();
-          });
-          return;
-        }
-        pickBox.innerHTML = '<div class="cpick-wrap"><div class="client-search cpick-search">'+SEARCH_SVG
-          + '<input id="lClientSearch" type="search" autocomplete="off" placeholder="Buscar por nome ou CPF" aria-label="Buscar cliente por nome ou CPF">'
-          + '<button type="button" class="cpick-cancel" id="lClientCancel" aria-label="Fechar busca de clientes">✕</button></div>'
-          + '<div class="cpick-list" id="lClientResults"></div></div>';
-        document.getElementById("lClientCancel").addEventListener("click", function(){
-          pickOpen = false; renderClientPick();
-        });
-        var inp = document.getElementById("lClientSearch");
-        var res = document.getElementById("lClientResults");
-        function drawResults(){
-          var q = clientSearchNorm(inp.value).trim();
-          var qd = digitsOnly(inp.value);
-          var list = S.clients.slice().sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||""), "pt-BR"); });
-          if(q || qd){
-            list = list.filter(function(c){
-              if(q && clientSearchNorm(c.name).indexOf(q)>=0) return true;
-              if(qd && digitsOnly(c.cpf).indexOf(qd)>=0) return true;
-              return false;
-            });
-          }
-          if(!list.length){ res.innerHTML = '<div class="cpick-none">Nenhum cliente encontrado.</div>'; return; }
-          res.innerHTML = list.map(function(c){
-            return '<button type="button" class="cpick-row" data-cpick="'+c.id+'"><span class="avatar">'+esc(initials(c.name))+'</span>'
-              + '<span style="flex:1;min-width:0"><span class="nm">'+esc(c.name)+'</span>'
-              + (pickMeta(c)? '<span class="mt">'+esc(pickMeta(c))+'</span>' : "")
-              + '</span></button>';
-          }).join("");
-          Array.prototype.forEach.call(res.querySelectorAll("[data-cpick]"), function(b){
-            b.addEventListener("click", function(){ selClientId = b.getAttribute("data-cpick"); renderClientPick(); });
-          });
-        }
-        inp.addEventListener("input", drawResults);
-        drawResults();
-      }
-      renderClientPick();
-      /* Pagamento nas origens de Vendas e Serviços: o formulário
-         pergunta direto nos botões — à vista (Pix ou Dinheiro,
-         entrando na hora) ou a prazo (fica a receber, com a opção
-         "Tem juros" e a data de vencimento). Vale para todas as
-         origens dos dois grupos: a genérica "Venda", as prontas de
-         Serviços, as personalizadas (Camisas, Saias...) e as criadas
-         pela pessoa. */
-      var payMode = "aprazo";
-      /* Quem decide à vista ou a prazo são os botões "À vista" /
-         "A prazo" (payMode), nos grupos Vendas e Serviços — nenhum
-         seletor decide isso. Os ramos "venda"/"fiado" abaixo são só
-         uma trava de segurança para ids antigos, que não aparecem
-         mais no seletor de Vendas. */
-      function effPayMode(from){
-        var g = (from && from!=="__new__")? originGroupOf(from) : "";
-        if(g==="vendas" || g==="servicos") return payMode;
-        if(from==="venda") return "avista";
-        if(from==="fiado") return "aprazo";
-        return payMode;
-      }
-      function preview(){
-        var amt = parseVal(fieldVal("lVal")); var r = parseVal(fieldVal("lRate"));
-        var el = document.getElementById("lPreview");
-        if(amt>0 && r>0 && document.getElementById("lHasRate").checked) el.textContent = "Juros do 1º ciclo: "+fmtPlain(Math.round(amt*r)/100)+" · Total: "+fmtPlain(Math.round(amt*(100+r))/100);
-        else el.textContent = "";
-        /* Prévia da origem, com a regra de cada tipo:
-           - Empréstimo (origem é uma conta): o valor sai da conta na
-             hora e vira UMA saída no extrato do mês da dívida — nos
-             meses seguintes ela não se repete; o que entra depois são
-             só os recebimentos.
-           - Vendas e Serviços À VISTA: o valor ENTRA na hora pela
-             forma escolhida em "Forma de pagamento" — Pix cai na
-             Conta Corrente, Dinheiro cai em Dinheiro — e já nasce
-             quitado: nada fica para receber.
-           - Vendas e Serviços A PRAZO (botão "A prazo" marcado):
-             não entra dinheiro agora — o valor, com o que foi
-             vendido ou qual serviço foi feito, fica como a receber
-             na projeção futura, até o vencimento.
-           - Outras origens: nenhum dinheiro sai de conta nenhuma;
-             fica só a dívida para receber. */
-        var imp = document.getElementById("lImpact");
-        var from = fieldVal("lFrom");
-        var grp = (from && from!=="__new__")? originGroupOf(from) : "";
-        var isVS = grp==="vendas" || grp==="servicos";
-        var pm = effPayMode(from);
-        var payWrap = document.getElementById("lPayWrap");
-        var destWrap = document.getElementById("lDestWrap");
-        var itemWrap = document.getElementById("lItemWrap");
-        /* Os botões à vista/a prazo aparecem em TODAS as origens de
-           Vendas e Serviços: é neles que a pessoa toca direto, sem
-           abrir seletor nenhum para escolher a forma. */
-        if(payWrap) payWrap.style.display = isVS? "block" : "none";
-        if(destWrap) destWrap.style.display = (isVS && pm==="avista")? "block" : "none";
-        /* Venda À VISTA já nasce quitada: "Tem juros" e "Vencimento"
-           não fazem sentido e somem do formulário (a Data da venda
-           ocupa a fileira inteira). Na venda A PRAZO os dois voltam:
-           é ali que a pessoa diz se tem juros ou não e escolhe a
-           data de vencimento. Nos demais grupos, os dois campos
-           continuam sempre visíveis, como sempre foram. */
-        var hideJR = (grp==="vendas" && pm==="avista");
-        var jurosRow = document.getElementById("lJurosRow");
-        var rateWrap = document.getElementById("lRateWrap");
-        var dueWrap = document.getElementById("lDueWrap");
-        var dateRow = document.getElementById("lDateRow");
-        if(jurosRow) jurosRow.style.display = hideJR? "none" : "flex";
-        if(rateWrap) rateWrap.style.display = (!hideJR && document.getElementById("lHasRate").checked)? "block" : "none";
-        if(dueWrap) dueWrap.style.display = hideJR? "none" : "";
-        if(dateRow) dateRow.style.gridTemplateColumns = hideJR? "1fr" : "";
-        if(itemWrap){
-          /* Campo que discrimina a origem: em Vendas, "O que foi
-             vendido"; em Serviços, "Qual serviço foi prestado?" —
-             é ele que diz o que foi vendido/feito (Camisas, Saias,
-             Frete...), em vez de ficar só "venda" ou "serviço". */
-          itemWrap.style.display = isVS? "block" : "none";
-          var itemLbl = document.getElementById("lItemLabel");
-          var itemInp = document.getElementById("lItem");
-          if(grp==="servicos"){ if(itemLbl) itemLbl.textContent = "Qual serviço foi prestado?"; if(itemInp) itemInp.placeholder = "Ex.: Frete, Manutenção"; }
-          else { if(itemLbl) itemLbl.textContent = "O que foi vendido"; if(itemInp) itemInp.placeholder = "Ex.: Camisas, Saias"; }
-        }
-        /* Descrição do serviço prestado: campo próprio do grupo
-           Serviços, para descrever o que foi feito além de dizer
-           qual serviço foi (o campo de cima). */
-        var svcDescWrap = document.getElementById("lSvcDescWrap");
-        if(svcDescWrap) svcDescWrap.style.display = (grp==="servicos")? "block" : "none";
-        Array.prototype.forEach.call(sheetEl.querySelectorAll("#lPayModes label"), function(lb){
-          lb.classList.toggle("sel", lb.getAttribute("data-p")===pm);
-        });
-        if(amt>0 && from!=="__new__"){
-          var dt = fieldVal("lDate")||todayStr();
-          imp.className = "impact show";
-          if(isAccountId(from)){
-            var bal = balances()[from]||0;
-            imp.innerHTML = "Sai de <b>"+esc(accName(from))+"</b>: <b>"+fmtPlain(bal)+" → "+fmtPlain(Math.round((bal-amt)*100)/100)+"</b><br>Entra como <b>saída no extrato de "+esc(monthName(monthKey(dt)))+"</b> — só nesse mês, não se repete nos seguintes.";
-          } else if(isVS && pm==="avista"){
-            var dest = fieldVal("lDest")||"conta";
-            var balD = balances()[dest]||0;
-            var payName = dest==="dinheiro"? "Dinheiro" : "Pix";
-            imp.innerHTML = "À vista ("+payName+"): o valor <b>entra na hora</b> em <b>"+esc(accName(dest))+"</b>: <b>"+fmtPlain(balD)+" → "+fmtPlain(Math.round((balD+amt)*100)/100)+"</b><br>Entra como <b>entrada no extrato de "+esc(monthName(monthKey(dt)))+"</b> e já nasce <b>quitado</b> — nada fica para receber.";
-          } else if(isVS){
-            imp.innerHTML = "A prazo: <b>não entra dinheiro agora</b> — o valor de <b>"+fmtPlain(amt)+"</b> fica como <b>a receber na projeção futura</b>, para receber até o vencimento.";
-          } else {
-            imp.innerHTML = "Origem: <b>"+esc(originLabel(from)||"Outra origem")+"</b> — <b>não sai dinheiro de nenhuma conta</b>: os saldos não mudam e não entra saída no extrato. Fica só a dívida de <b>"+fmtPlain(amt)+"</b> para receber.";
-          }
-        } else { imp.className = "impact"; imp.innerHTML = ""; }
-      }
-      document.getElementById("lHasRate").addEventListener("change", function(){
-        document.getElementById("lRateWrap").style.display = this.checked? "block":"none"; preview();
-      });
-      document.getElementById("lVal").addEventListener("input", preview);
-      document.getElementById("lRate").addEventListener("input", preview);
-      document.getElementById("lDest").addEventListener("change", preview);
-      Array.prototype.forEach.call(sheetEl.querySelectorAll("#lPayModes label"), function(lb){
-        lb.addEventListener("click", function(){ payMode = lb.getAttribute("data-p"); preview(); });
-      });
-      bindOriginField("lFrom", preview);
-      document.getElementById("lDate").addEventListener("change", preview);
-      preview();
-      document.getElementById("lSave").addEventListener("click", function(){
-        var amt = parseVal(fieldVal("lVal"));
-        if(amt<=0){ toast("Coloque um valor maior que zero."); return; }
-        var cid = selClientId; var client = cid? clientById(cid) : null;
-        if(!client){ toast("Toque em “Procurar clientes”, busque pelo nome ou CPF e toque no cliente para escolher."); return; }
-        var hasRate = document.getElementById("lHasRate").checked;
-        var rate = hasRate? parseVal(fieldVal("lRate")) : 0;
-        var start = fieldVal("lDate")||todayStr();
-        var origin = fieldVal("lFrom");
-        if(origin==="__new__"){ toast("Toque em Adicionar para criar a nova origem, ou escolha uma da lista."); return; }
-        var fromAcc = isAccountId(origin)? origin : null;
-        /* Em Vendas e Serviços, o campo de discriminação (o que foi
-           vendido / qual serviço foi prestado) vira a descrição da
-           dívida quando preenchido — é ele que diz do que se trata. */
-        var sGrp = originGroupOf(origin);
-        var sIsVS = sGrp==="vendas" || sGrp==="servicos";
-        var sItem = sIsVS? fieldVal("lItem").trim() : "";
-        /* Descrição do serviço prestado (só Serviços): entra junto na
-           descrição da dívida, depois de qual serviço foi. */
-        var sSvcDesc = sGrp==="servicos"? fieldVal("lSvcDesc").trim() : "";
-        var sDescParts = [];
-        if(sItem || fieldVal("lDesc").trim()) sDescParts.push(sItem||fieldVal("lDesc").trim());
-        if(sSvcDesc) sDescParts.push(sSvcDesc);
-        var loan = {id:uid(), clientId:cid, desc:sDescParts.join(" · ")||(originLabel(origin)||"Empréstimo"), principal:amt, accrued:0,
-          rate:rate, startDate:start, cycleStart:start, dueDate:fieldVal("lDue")||addMonths(start,1), status:"aberto",
-          origin:origin, originLabel:originLabel(origin), fromAccount:fromAcc};
-        S.loans.push(loan);
-        /* Só dinheiro emprestado gera a saída na conta de origem. Nas
-           origens sem dinheiro (serviço, venda a prazo, outra) nenhum
-           lançamento é criado: nenhum saldo muda e a dívida fica aberta
-           como valor a receber. */
-        if(fromAcc){
-          S.txs.push({id:uid(), type:"out", kind:"loan_out", desc:"Empréstimo · "+client.name, amount:amt, category:"Empréstimo concedido", subcategory:"", account:fromAcc, date:start, time:nowTime(), status:"realizado", loanId:loan.id, created:Date.now()});
-        }
-        /* À vista (Vendas e Serviços): o dinheiro entra NA HORA pela
-           forma escolhida — Pix na Conta Corrente, Dinheiro em
-           Dinheiro. Grava a entrada como um recebimento integral (o
-           mesmo formato do Receber: apagar essa entrada depois reabre
-           a dívida, como em qualquer recebimento) e já nasce quitado —
-           nada fica para receber nem entra na projeção. A prazo, nada
-           entra agora: fica aberto como a receber na projeção. */
-        var cashSale = sIsVS && effPayMode(origin)==="avista";
-        if(cashSale){
-          var dest = fieldVal("lDest")||"conta";
-          S.txs.push({id:uid(), type:"in", kind:"loan_in", desc:(sGrp==="servicos"? "Serviço à vista · " : "Venda à vista · ")+client.name, amount:amt, category:(sGrp==="servicos"? "Serviço extra" : "Venda de produto"), subcategory:"", account:dest, date:start, time:nowTime(), status:"realizado", loanId:loan.id, splitInterest:0, splitPrincipal:amt, created:Date.now()});
-          loan.principal = 0;
-          loan.status = "quitado";
-        }
-        save(); closeSheet(); render(); toast(cashSale? (sGrp==="servicos"? "Serviço registrado — o valor já entrou." : "Venda registrada — o valor já entrou.") : "Venda adicionada.");
-      });
-    }
 
     /* ---- Conta a pagar ---- */
     function openBillForm(){
@@ -629,6 +352,20 @@
       openTxForm(t.type, t);
     }
 
+    /* ================= Quem somos =================
+       Folha discreta do criador, aberta pelo item "Quem somos" no fim
+       da aba Geral das Configurações: foto do LinkedIn, nome completo
+       e o link do perfil. Nenhum dado do app é tocado. */
+    function openQuemSomos(){
+      var html = sheetHead("Quem somos") + '<div class="quem-box">'
+        + '<img class="quem-photo" src="data:image/jpeg;base64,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" alt="Foto de Irenildo Raimundo de Sales Pereira Junior">'
+        + '<div class="quem-name">Irenildo Raimundo de Sales Pereira Junior</div>'
+        + '<div class="quem-desc">Criador do Your DC — desenvolvedor de apps, análise de dados e marketing digital.</div>'
+        + '<a class="quem-link" href="https://www.linkedin.com/in/irenildojunior" target="_blank" rel="noopener noreferrer">Ver perfil no LinkedIn <span aria-hidden="true">›</span></a>'
+        + '</div>';
+      openSheet(html);
+    }
+
     /* ================= Páginas legais ================= */
     var LEGAL_CONTACT = "mano.bang@hotmail.com";
     function openPrivacidade(){
@@ -817,6 +554,11 @@
         + '<button class="menu-item" id="sTermos">Termos de Uso<span style="margin-left:auto;color:var(--mut);font-weight:400">›</span></button>';
       /* 8 — Apagar dados. */
       var apagarInner = '<button class="btn red-ghost block" id="sWipe">Apagar todos os dados</button>';
+      /* 9 — Quem somos: um item discreto no fim da aba Geral, no mesmo
+         padrão dos itens de Privacidade/Termos. Ao clicar, abre a
+         folha do criador (foto, nome e link do LinkedIn) — nenhum
+         dado do app muda. */
+      var quemInner = '<button class="menu-item" id="sQuem">Quem somos<span style="margin-left:auto;color:var(--mut);font-weight:400">›</span></button>';
       openSheet(sheetHead("Configurações")
         + '<div class="set-tabs" role="tablist" aria-label="Abas das configurações">'
         + '<button type="button" class="on" data-settab="geral" role="tab" aria-selected="true">Geral</button>'
@@ -829,6 +571,7 @@
         + sec("Contato", contatoInner)
         + sec("Privacidade e termos", legalInner)
         + sec("Apagar dados", apagarInner)
+        + sec("Quem somos", quemInner)
         + '</div>'
         + '<div class="set-panel" data-setpanel="aparencia" role="tabpanel">'
         + '<div class="set-sec"><div class="set-card">'+aparenciaInner+"</div></div>"
@@ -880,6 +623,8 @@
       if(sPriv) sPriv.addEventListener("click", openPrivacidade);
       var sTermos = document.getElementById("sTermos");
       if(sTermos) sTermos.addEventListener("click", openTermos);
+      var sQuem = document.getElementById("sQuem");
+      if(sQuem) sQuem.addEventListener("click", openQuemSomos);
       var themeField = document.getElementById("themeField");
       var themeList = document.getElementById("themeList");
       if(themeField && themeList){
@@ -1007,99 +752,4 @@
           S = blankState(); save(); closeSheet(); curTab="inicio"; render(); toast("Tudo apagado. App zerado.");
         } else { wipe.setAttribute("data-arm","1"); wipe.textContent = "Toque de novo para confirmar"; }
       });
-    }
-
-    /* ================= Categorias: aba das Configurações =================
-       Um só lugar para gerenciar tudo: categorias de Receitas e de
-       Despesas (com subcategorias, ícone e cor) e as opções das
-       origens da venda (Vendas, Serviços, Outras origens e as contas
-       do Empréstimo). Toda tela de editar ou excluir diz com todas as
-       letras O QUE está sendo alterado e DE ONDE: o nome do item e o
-       grupo a que ele pertence. Nada disso muda lançamentos, dívidas
-       ou valores já gravados — só as listas de escolha. */
-    var catTab = "in";          // in | out | origens (sub-abas do painel)
-    var catExpanded = null;     // "tipo:Nome" da categoria expandida
-    var catReturn = "settings"; // para onde o editor de categoria volta
-    var catDetailCtx = null;    // {type, name} aberto a partir de um gráfico
-    var grafMonth = null;       // mês exibido na aba Gráficos
-    var evoPeriod = "dia";      // período da Evolução: dia | semana | mes | ano
-
-    function typeLabel(type){ return type==="in"? "Receitas" : "Despesas"; }
-    function catCircleHTML(type, c, sm){
-      return '<span class="cat-circ'+(sm? " sm":"")+'" style="background:'+catColor(c.name)+'">'+catIcon(type, c.name)+"</span>";
-    }
-    function subCircleHTML(type, catName, sub){
-      var m = subMetaFor(type, catName, sub);
-      var col = m.color || catColor(catName);
-      var ic = m.icon || "🏷️";
-      return '<span class="cat-circ sm" style="background:'+col+'">'+esc(ic)+"</span>";
-    }
-    function catMonthTotal(type, name, mk){
-      var tot = 0;
-      S.txs.forEach(function(t){
-        if(monthKey(t.date)!==mk || t.status!=="realizado") return;
-        if(type==="in" && t.type!=="in") return;
-        if(type==="out" && t.type!=="out") return;
-        if(resolveCatName(type, t.category)===name) tot += t.amount;
-      });
-      return Math.round(tot*100)/100;
-    }
-    function subMonthTotal(type, catName, sub, mk){
-      var tot = 0;
-      S.txs.forEach(function(t){
-        if(monthKey(t.date)!==mk || t.status!=="realizado" || !t.subcategory) return;
-        if(type==="in" && t.type!=="in") return;
-        if(type==="out" && t.type!=="out") return;
-        if(resolveCatName(type, t.category)!==catName) return;
-        if(resolveSubName(type, catName, t.subcategory)===sub) tot += t.amount;
-      });
-      return Math.round(tot*100)/100;
-    }
-
-    function catRowHTML(type, c){
-      var mk = curMonthKey();
-      var tot = catMonthTotal(type, c.name, mk);
-      var expanded = catExpanded === type + ":" + c.name;
-      var html = '<div class="cat-block"><div class="cat-top">'
-        + '<button class="cat-head" data-catexp="'+esc(c.name)+'" data-ctype="'+type+'">'
-        + catCircleHTML(type, c)
-        + '<span style="flex:1;min-width:0"><span class="nm" style="display:block">'+esc(c.name)+(c.builtin? "" : '<span class="pill-tag">Criada por você</span>')+'</span>'
-        + '<span class="mt" style="display:block">'+fmt(tot)+" em "+monthName(mk).split(" de ")[0]+"</span></span>"
-        + '<span class="chev">'+(expanded? "▾":"▸")+"</span></button>"
-        + '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções da categoria '+esc(c.name)+'" aria-expanded="false">⋮</button>'
-        + '<div class="kebab-menu" hidden>'
-        + '<button class="kebab-item" data-catact="edit" data-name="'+esc(c.name)+'" data-type="'+type+'">Editar</button>'
-        + '<button class="kebab-item" data-catact="newsub" data-name="'+esc(c.name)+'" data-type="'+type+'">Nova subcategoria</button>'
-        + '<button class="kebab-item danger" data-catact="del" data-name="'+esc(c.name)+'" data-type="'+type+'">Excluir</button>'
-        + "</div></div></div>";
-      if(expanded){
-        html += '<div class="cat-subs">';
-        if(!c.subs.length) html += '<div style="color:var(--mut);font-size:13.5px;padding:6px 0">Sem subcategorias.</div>';
-        c.subs.forEach(function(s){
-          html += '<div class="sub-block">'+subCircleHTML(type, c.name, s)
-            + '<span class="nm">'+esc(s)+'</span><span class="vl">'+fmt(subMonthTotal(type, c.name, s, mk))+"</span>"
-            + '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções da subcategoria '+esc(s)+'" aria-expanded="false">⋮</button>'
-            + '<div class="kebab-menu" hidden>'
-            + '<button class="kebab-item" data-subact="edit" data-cat="'+esc(c.name)+'" data-sub="'+esc(s)+'" data-type="'+type+'">Editar</button>'
-            + '<button class="kebab-item danger" data-subact="del" data-cat="'+esc(c.name)+'" data-sub="'+esc(s)+'" data-type="'+type+'">Excluir</button>'
-            + "</div></div></div>";
-        });
-        html += '<button class="cat-add-sub" data-subnew="'+esc(c.name)+'" data-type="'+type+'">+ Nova subcategoria</button>';
-        html += "</div>";
-      }
-      return html + "</div>";
-    }
-
-    function originRowHTML(group, id, label, tag, manageable){
-      var html = '<div class="cat-block"><div class="cat-top">'
-        + '<div class="cat-head" style="cursor:default"><span class="cat-circ sm" style="background:var(--chip);color:var(--txt)">🏷️</span>'
-        + '<span style="flex:1;min-width:0"><span class="nm" style="display:block">'+esc(label)+(tag? '<span class="pill-tag">'+tag+"</span>" : "")+"</span></span></div>";
-      if(manageable){
-        html += '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções de '+esc(label)+'" aria-expanded="false">⋮</button>'
-          + '<div class="kebab-menu" hidden>'
-          + '<button class="kebab-item" data-orgact="edit" data-id="'+esc(id)+'" data-group="'+group+'">Editar</button>'
-          + '<button class="kebab-item danger" data-orgact="del" data-id="'+esc(id)+'" data-group="'+group+'">Excluir</button>'
-          + "</div></div>";
-      }
-      return html + "</div></div>";
     }

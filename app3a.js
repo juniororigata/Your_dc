@@ -909,3 +909,281 @@
         save(); closeSheet(); render(); toast("Ativo apagado.");
       });
     }
+
+    /* ---- Adicionar venda (dentro do perfil do cliente) ---- */
+    function openLoanForm(prefClient){
+      /* Cliente da venda: vindo do perfil do cliente (botão
+         "Adicionar venda" dele), o cliente já entra escolhido — é o
+         ÚNICO caminho com nome automático. De qualquer outro lugar
+         (botão "Adicionar venda" da aba Clientes), ninguém vem
+         escolhido: a pessoa PROCURA o cliente por nome ou CPF e toca
+         nele para escolher; sem escolher, o Salvar não grava. */
+      var selClientId = (prefClient && clientById(prefClient))? prefClient : null;
+      /* Se o cliente tem uma origem guardada no cadastro, ela já vem
+         selecionada aqui; senão, o formulário abre no grupo Vendas,
+         na origem genérica "Venda", com o botão "A prazo" marcado —
+         o principal agora é a venda, e o Empréstimo fica como última
+         opção da lista de origens. */
+      var prefClientObj = prefClient? clientById(prefClient) : null;
+      var defOrigin = (prefClientObj && isOriginId(prefClientObj.origin))? prefClientObj.origin : "venda_geral";
+      openSheet(sheetHead("Adicionar venda")
+        + '<div class="field"><label>Cliente</label><div id="lClientPick"></div></div>'
+        + '<div class="field"><label>Descrição</label><input id="lDesc" type="text" placeholder="Ex.: Venda a prazo"></div>'
+        + '<div class="field"><label>Valor (R$)</label><input id="lVal" type="text" inputmode="decimal" placeholder="0,00"></div>'
+        + '<div class="row2" id="lDateRow"><div class="field"><label>Data da venda</label><input id="lDate" type="date" value="'+todayStr()+'"></div>'
+        + '<div class="field" id="lDueWrap"><label>Vencimento</label><input id="lDue" type="date" value="'+addMonths(todayStr(),1)+'"></div></div>'
+        + '<div class="switch-row" id="lJurosRow"><span>Tem juros</span><span class="switch"><input type="checkbox" id="lHasRate"><span class="tr"></span></span></div>'
+        + '<div class="field" id="lRateWrap" style="display:none"><label>Juros mensal desta venda (%)</label><input id="lRate" type="text" inputmode="decimal" placeholder="Ex.: 10"><div class="hint-val" id="lPreview"></div></div>'
+        + originFieldHTML("lFrom", defOrigin, "Origem da venda")
+        + '<div class="field" id="lPayWrap" style="display:none"><label id="lPayLabel">Foi recebido à vista ou a prazo?</label><div class="radio-cards" id="lPayModes" style="grid-template-columns:1fr 1fr"><label data-p="avista"><input type="radio">À vista</label><label data-p="aprazo"><input type="radio">A prazo</label></div></div>'
+        + '<div class="field" id="lDestWrap" style="display:none"><label>Forma de pagamento</label><select id="lDest">'+accOptionsPixDinheiro("conta")+'</select></div>'
+        + '<div class="field" id="lItemWrap" style="display:none"><label id="lItemLabel">O que foi vendido</label><input id="lItem" type="text" placeholder="Ex.: Camisas, Saias"></div>'
+        + '<div class="field" id="lSvcDescWrap" style="display:none"><label>Descrição do serviço prestado</label><textarea id="lSvcDesc" rows="2" placeholder="Descreva o que foi feito"></textarea></div>'
+        + '<div class="impact" id="lImpact"></div>'
+        + '<div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancelar</button><button class="btn org" id="lSave">Salvar</button></div>', true);
+      /* ---- Seletor de cliente: botão "Procurar clientes" ----
+         Sem cliente escolhido, o campo é SÓ o botão "Procurar
+         clientes" — nenhuma lista mora no formulário, então nenhum
+         campo abaixo (Descrição, Valor, datas...) desce, tenha a
+         lista o tamanho que tiver. Tocando no botão, a busca abre
+         por cima do formulário: a lista flutua sobre os campos e
+         rola dentro dela mesma. A busca é a mesma da aba Clientes
+         (nome sem diferenciar acento/maiúsculas, CPF só pelos
+         números). Tocando no cliente, a busca fecha e o cartão dele
+         aparece no lugar do botão, com "Trocar" para procurar outro.
+         Nada disso mexe em dado nenhum: só define para quem a
+         venda vai. */
+      var pickBox = document.getElementById("lClientPick");
+      var pickOpen = false;
+      var SEARCH_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
+      function pickMeta(c){
+        var m = [];
+        if(c.cpf) m.push("CPF "+formatCPF(c.cpf));
+        if(c.phone) m.push(formatPhoneBR(c.phone));
+        return m.join(" · ");
+      }
+      function renderClientPick(){
+        var sel = selClientId? clientById(selClientId) : null;
+        if(sel){
+          pickOpen = false;
+          pickBox.innerHTML = '<div class="cpick-sel"><span class="avatar">'+esc(initials(sel.name))+'</span>'
+            + '<span style="flex:1;min-width:0"><span class="nm">'+esc(sel.name)+'</span>'
+            + (pickMeta(sel)? '<span class="mt">'+esc(pickMeta(sel))+'</span>' : "")
+            + '</span><button type="button" class="cpick-change" id="lClientChange">Trocar</button></div>';
+          document.getElementById("lClientChange").addEventListener("click", function(){
+            selClientId = null; pickOpen = true; renderClientPick();
+            var inp = document.getElementById("lClientSearch"); if(inp) inp.focus();
+          });
+          return;
+        }
+        if(!pickOpen){
+          pickBox.innerHTML = '<button type="button" class="cpick-open" id="lClientOpen">'+SEARCH_SVG+'<span>Procurar clientes</span></button>';
+          document.getElementById("lClientOpen").addEventListener("click", function(){
+            pickOpen = true; renderClientPick();
+            var inp = document.getElementById("lClientSearch"); if(inp) inp.focus();
+          });
+          return;
+        }
+        pickBox.innerHTML = '<div class="cpick-wrap"><div class="client-search cpick-search">'+SEARCH_SVG
+          + '<input id="lClientSearch" type="search" autocomplete="off" placeholder="Buscar por nome ou CPF" aria-label="Buscar cliente por nome ou CPF">'
+          + '<button type="button" class="cpick-cancel" id="lClientCancel" aria-label="Fechar busca de clientes">✕</button></div>'
+          + '<div class="cpick-list" id="lClientResults"></div></div>';
+        document.getElementById("lClientCancel").addEventListener("click", function(){
+          pickOpen = false; renderClientPick();
+        });
+        var inp = document.getElementById("lClientSearch");
+        var res = document.getElementById("lClientResults");
+        function drawResults(){
+          var q = clientSearchNorm(inp.value).trim();
+          var qd = digitsOnly(inp.value);
+          var list = S.clients.slice().sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||""), "pt-BR"); });
+          if(q || qd){
+            list = list.filter(function(c){
+              if(q && clientSearchNorm(c.name).indexOf(q)>=0) return true;
+              if(qd && digitsOnly(c.cpf).indexOf(qd)>=0) return true;
+              return false;
+            });
+          }
+          if(!list.length){ res.innerHTML = '<div class="cpick-none">Nenhum cliente encontrado.</div>'; return; }
+          res.innerHTML = list.map(function(c){
+            return '<button type="button" class="cpick-row" data-cpick="'+c.id+'"><span class="avatar">'+esc(initials(c.name))+'</span>'
+              + '<span style="flex:1;min-width:0"><span class="nm">'+esc(c.name)+'</span>'
+              + (pickMeta(c)? '<span class="mt">'+esc(pickMeta(c))+'</span>' : "")
+              + '</span></button>';
+          }).join("");
+          Array.prototype.forEach.call(res.querySelectorAll("[data-cpick]"), function(b){
+            b.addEventListener("click", function(){ selClientId = b.getAttribute("data-cpick"); renderClientPick(); });
+          });
+        }
+        inp.addEventListener("input", drawResults);
+        drawResults();
+      }
+      renderClientPick();
+      /* Pagamento nas origens de Vendas e Serviços: o formulário
+         pergunta direto nos botões — à vista (Pix ou Dinheiro,
+         entrando na hora) ou a prazo (fica a receber, com a opção
+         "Tem juros" e a data de vencimento). Vale para todas as
+         origens dos dois grupos: a genérica "Venda", as prontas de
+         Serviços, as personalizadas (Camisas, Saias...) e as criadas
+         pela pessoa. */
+      var payMode = "aprazo";
+      /* Quem decide à vista ou a prazo são os botões "À vista" /
+         "A prazo" (payMode), nos grupos Vendas e Serviços — nenhum
+         seletor decide isso. Os ramos "venda"/"fiado" abaixo são só
+         uma trava de segurança para ids antigos, que não aparecem
+         mais no seletor de Vendas. */
+      function effPayMode(from){
+        var g = (from && from!=="__new__")? originGroupOf(from) : "";
+        if(g==="vendas" || g==="servicos") return payMode;
+        if(from==="venda") return "avista";
+        if(from==="fiado") return "aprazo";
+        return payMode;
+      }
+      function preview(){
+        var amt = parseVal(fieldVal("lVal")); var r = parseVal(fieldVal("lRate"));
+        var el = document.getElementById("lPreview");
+        if(amt>0 && r>0 && document.getElementById("lHasRate").checked) el.textContent = "Juros do 1º ciclo: "+fmtPlain(Math.round(amt*r)/100)+" · Total: "+fmtPlain(Math.round(amt*(100+r))/100);
+        else el.textContent = "";
+        /* Prévia da origem, com a regra de cada tipo:
+           - Empréstimo (origem é uma conta): o valor sai da conta na
+             hora e vira UMA saída no extrato do mês da dívida — nos
+             meses seguintes ela não se repete; o que entra depois são
+             só os recebimentos.
+           - Vendas e Serviços À VISTA: o valor ENTRA na hora pela
+             forma escolhida em "Forma de pagamento" — Pix cai na
+             Conta Corrente, Dinheiro cai em Dinheiro — e já nasce
+             quitado: nada fica para receber.
+           - Vendas e Serviços A PRAZO (botão "A prazo" marcado):
+             não entra dinheiro agora — o valor, com o que foi
+             vendido ou qual serviço foi feito, fica como a receber
+             na projeção futura, até o vencimento.
+           - Outras origens: nenhum dinheiro sai de conta nenhuma;
+             fica só a dívida para receber. */
+        var imp = document.getElementById("lImpact");
+        var from = fieldVal("lFrom");
+        var grp = (from && from!=="__new__")? originGroupOf(from) : "";
+        var isVS = grp==="vendas" || grp==="servicos";
+        var pm = effPayMode(from);
+        var payWrap = document.getElementById("lPayWrap");
+        var destWrap = document.getElementById("lDestWrap");
+        var itemWrap = document.getElementById("lItemWrap");
+        /* Os botões à vista/a prazo aparecem em TODAS as origens de
+           Vendas e Serviços: é neles que a pessoa toca direto, sem
+           abrir seletor nenhum para escolher a forma. */
+        if(payWrap) payWrap.style.display = isVS? "block" : "none";
+        if(destWrap) destWrap.style.display = (isVS && pm==="avista")? "block" : "none";
+        /* Venda À VISTA já nasce quitada: "Tem juros" e "Vencimento"
+           não fazem sentido e somem do formulário (a Data da venda
+           ocupa a fileira inteira). Na venda A PRAZO os dois voltam:
+           é ali que a pessoa diz se tem juros ou não e escolhe a
+           data de vencimento. Nos demais grupos, os dois campos
+           continuam sempre visíveis, como sempre foram. */
+        var hideJR = (grp==="vendas" && pm==="avista");
+        var jurosRow = document.getElementById("lJurosRow");
+        var rateWrap = document.getElementById("lRateWrap");
+        var dueWrap = document.getElementById("lDueWrap");
+        var dateRow = document.getElementById("lDateRow");
+        if(jurosRow) jurosRow.style.display = hideJR? "none" : "flex";
+        if(rateWrap) rateWrap.style.display = (!hideJR && document.getElementById("lHasRate").checked)? "block" : "none";
+        if(dueWrap) dueWrap.style.display = hideJR? "none" : "";
+        if(dateRow) dateRow.style.gridTemplateColumns = hideJR? "1fr" : "";
+        if(itemWrap){
+          /* Campo que discrimina a origem: em Vendas, "O que foi
+             vendido"; em Serviços, "Qual serviço foi prestado?" —
+             é ele que diz o que foi vendido/feito (Camisas, Saias,
+             Frete...), em vez de ficar só "venda" ou "serviço". */
+          itemWrap.style.display = isVS? "block" : "none";
+          var itemLbl = document.getElementById("lItemLabel");
+          var itemInp = document.getElementById("lItem");
+          if(grp==="servicos"){ if(itemLbl) itemLbl.textContent = "Qual serviço foi prestado?"; if(itemInp) itemInp.placeholder = "Ex.: Frete, Manutenção"; }
+          else { if(itemLbl) itemLbl.textContent = "O que foi vendido"; if(itemInp) itemInp.placeholder = "Ex.: Camisas, Saias"; }
+        }
+        /* Descrição do serviço prestado: campo próprio do grupo
+           Serviços, para descrever o que foi feito além de dizer
+           qual serviço foi (o campo de cima). */
+        var svcDescWrap = document.getElementById("lSvcDescWrap");
+        if(svcDescWrap) svcDescWrap.style.display = (grp==="servicos")? "block" : "none";
+        Array.prototype.forEach.call(sheetEl.querySelectorAll("#lPayModes label"), function(lb){
+          lb.classList.toggle("sel", lb.getAttribute("data-p")===pm);
+        });
+        if(amt>0 && from!=="__new__"){
+          var dt = fieldVal("lDate")||todayStr();
+          imp.className = "impact show";
+          if(isAccountId(from)){
+            var bal = balances()[from]||0;
+            imp.innerHTML = "Sai de <b>"+esc(accName(from))+"</b>: <b>"+fmtPlain(bal)+" → "+fmtPlain(Math.round((bal-amt)*100)/100)+"</b><br>Entra como <b>saída no extrato de "+esc(monthName(monthKey(dt)))+"</b> — só nesse mês, não se repete nos seguintes.";
+          } else if(isVS && pm==="avista"){
+            var dest = fieldVal("lDest")||"conta";
+            var balD = balances()[dest]||0;
+            var payName = dest==="dinheiro"? "Dinheiro" : "Pix";
+            imp.innerHTML = "À vista ("+payName+"): o valor <b>entra na hora</b> em <b>"+esc(accName(dest))+"</b>: <b>"+fmtPlain(balD)+" → "+fmtPlain(Math.round((balD+amt)*100)/100)+"</b><br>Entra como <b>entrada no extrato de "+esc(monthName(monthKey(dt)))+"</b> e já nasce <b>quitado</b> — nada fica para receber.";
+          } else if(isVS){
+            imp.innerHTML = "A prazo: <b>não entra dinheiro agora</b> — o valor de <b>"+fmtPlain(amt)+"</b> fica como <b>a receber na projeção futura</b>, para receber até o vencimento.";
+          } else {
+            imp.innerHTML = "Origem: <b>"+esc(originLabel(from)||"Outra origem")+"</b> — <b>não sai dinheiro de nenhuma conta</b>: os saldos não mudam e não entra saída no extrato. Fica só a dívida de <b>"+fmtPlain(amt)+"</b> para receber.";
+          }
+        } else { imp.className = "impact"; imp.innerHTML = ""; }
+      }
+      document.getElementById("lHasRate").addEventListener("change", function(){
+        document.getElementById("lRateWrap").style.display = this.checked? "block":"none"; preview();
+      });
+      document.getElementById("lVal").addEventListener("input", preview);
+      document.getElementById("lRate").addEventListener("input", preview);
+      document.getElementById("lDest").addEventListener("change", preview);
+      Array.prototype.forEach.call(sheetEl.querySelectorAll("#lPayModes label"), function(lb){
+        lb.addEventListener("click", function(){ payMode = lb.getAttribute("data-p"); preview(); });
+      });
+      bindOriginField("lFrom", preview);
+      document.getElementById("lDate").addEventListener("change", preview);
+      preview();
+      document.getElementById("lSave").addEventListener("click", function(){
+        var amt = parseVal(fieldVal("lVal"));
+        if(amt<=0){ toast("Coloque um valor maior que zero."); return; }
+        var cid = selClientId; var client = cid? clientById(cid) : null;
+        if(!client){ toast("Toque em “Procurar clientes”, busque pelo nome ou CPF e toque no cliente para escolher."); return; }
+        var hasRate = document.getElementById("lHasRate").checked;
+        var rate = hasRate? parseVal(fieldVal("lRate")) : 0;
+        var start = fieldVal("lDate")||todayStr();
+        var origin = fieldVal("lFrom");
+        if(origin==="__new__"){ toast("Toque em Adicionar para criar a nova origem, ou escolha uma da lista."); return; }
+        var fromAcc = isAccountId(origin)? origin : null;
+        /* Em Vendas e Serviços, o campo de discriminação (o que foi
+           vendido / qual serviço foi prestado) vira a descrição da
+           dívida quando preenchido — é ele que diz do que se trata. */
+        var sGrp = originGroupOf(origin);
+        var sIsVS = sGrp==="vendas" || sGrp==="servicos";
+        var sItem = sIsVS? fieldVal("lItem").trim() : "";
+        /* Descrição do serviço prestado (só Serviços): entra junto na
+           descrição da dívida, depois de qual serviço foi. */
+        var sSvcDesc = sGrp==="servicos"? fieldVal("lSvcDesc").trim() : "";
+        var sDescParts = [];
+        if(sItem || fieldVal("lDesc").trim()) sDescParts.push(sItem||fieldVal("lDesc").trim());
+        if(sSvcDesc) sDescParts.push(sSvcDesc);
+        var loan = {id:uid(), clientId:cid, desc:sDescParts.join(" · ")||(originLabel(origin)||"Empréstimo"), principal:amt, accrued:0,
+          rate:rate, startDate:start, cycleStart:start, dueDate:fieldVal("lDue")||addMonths(start,1), status:"aberto",
+          origin:origin, originLabel:originLabel(origin), fromAccount:fromAcc};
+        S.loans.push(loan);
+        /* Só dinheiro emprestado gera a saída na conta de origem. Nas
+           origens sem dinheiro (serviço, venda a prazo, outra) nenhum
+           lançamento é criado: nenhum saldo muda e a dívida fica aberta
+           como valor a receber. */
+        if(fromAcc){
+          S.txs.push({id:uid(), type:"out", kind:"loan_out", desc:"Empréstimo · "+client.name, amount:amt, category:"Empréstimo concedido", subcategory:"", account:fromAcc, date:start, time:nowTime(), status:"realizado", loanId:loan.id, created:Date.now()});
+        }
+        /* À vista (Vendas e Serviços): o dinheiro entra NA HORA pela
+           forma escolhida — Pix na Conta Corrente, Dinheiro em
+           Dinheiro. Grava a entrada como um recebimento integral (o
+           mesmo formato do Receber: apagar essa entrada depois reabre
+           a dívida, como em qualquer recebimento) e já nasce quitado —
+           nada fica para receber nem entra na projeção. A prazo, nada
+           entra agora: fica aberto como a receber na projeção. */
+        var cashSale = sIsVS && effPayMode(origin)==="avista";
+        if(cashSale){
+          var dest = fieldVal("lDest")||"conta";
+          S.txs.push({id:uid(), type:"in", kind:"loan_in", desc:(sGrp==="servicos"? "Serviço à vista · " : "Venda à vista · ")+client.name, amount:amt, category:(sGrp==="servicos"? "Serviço extra" : "Venda de produto"), subcategory:"", account:dest, date:start, time:nowTime(), status:"realizado", loanId:loan.id, splitInterest:0, splitPrincipal:amt, created:Date.now()});
+          loan.principal = 0;
+          loan.status = "quitado";
+        }
+        save(); closeSheet(); render(); toast(cashSale? (sGrp==="servicos"? "Serviço registrado — o valor já entrou." : "Venda registrada — o valor já entrou.") : "Venda adicionada.");
+      });
+    }

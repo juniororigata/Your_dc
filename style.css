@@ -956,6 +956,13 @@
       .foot-links{display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px}
       .foot-links button{color:var(--mut); font-size:13px; font-weight:600; text-decoration:underline; text-underline-offset:3px; padding:8px 6px; min-height:40px}
       .foot-links .sep{color:var(--mut2); font-size:13px}
+      /* Quem somos (discreto, no fim das Configurações): um item só;
+         ao clicar, abre a folha do criador com foto, nome e LinkedIn */
+      .quem-box{text-align:center; padding:10px 4px 6px}
+      .quem-photo{width:112px; height:112px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 14px; border:2px solid var(--line)}
+      .quem-name{font-size:17px; font-weight:800; color:var(--txt); line-height:1.35}
+      .quem-desc{color:var(--mut); font-size:14px; line-height:1.55; margin-top:4px}
+      .quem-link{display:inline-flex; align-items:center; gap:6px; margin-top:12px; color:var(--org2); font-size:14.5px; font-weight:700; text-decoration:none; min-height:44px}
       .legal{font-size:14.5px; line-height:1.65; color:var(--txt); padding-bottom:8px}
       .legal .upd{color:var(--mut); font-size:13px; margin:0 0 6px}
       .legal h4{font-size:15.5px; font-weight:800; margin:20px 0 6px; letter-spacing:-.01em}

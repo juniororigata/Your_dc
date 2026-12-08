@@ -1,3 +1,97 @@
+    /* ================= Categorias: aba das Configurações =================
+       Um só lugar para gerenciar tudo: categorias de Receitas e de
+       Despesas (com subcategorias, ícone e cor) e as opções das
+       origens da venda (Vendas, Serviços, Outras origens e as contas
+       do Empréstimo). Toda tela de editar ou excluir diz com todas as
+       letras O QUE está sendo alterado e DE ONDE: o nome do item e o
+       grupo a que ele pertence. Nada disso muda lançamentos, dívidas
+       ou valores já gravados — só as listas de escolha. */
+    var catTab = "in";          // in | out | origens (sub-abas do painel)
+    var catExpanded = null;     // "tipo:Nome" da categoria expandida
+    var catReturn = "settings"; // para onde o editor de categoria volta
+    var catDetailCtx = null;    // {type, name} aberto a partir de um gráfico
+    var grafMonth = null;       // mês exibido na aba Gráficos
+    var evoPeriod = "dia";      // período da Evolução: dia | semana | mes | ano
+
+    function typeLabel(type){ return type==="in"? "Receitas" : "Despesas"; }
+    function catCircleHTML(type, c, sm){
+      return '<span class="cat-circ'+(sm? " sm":"")+'" style="background:'+catColor(c.name)+'">'+catIcon(type, c.name)+"</span>";
+    }
+    function subCircleHTML(type, catName, sub){
+      var m = subMetaFor(type, catName, sub);
+      var col = m.color || catColor(catName);
+      var ic = m.icon || "🏷️";
+      return '<span class="cat-circ sm" style="background:'+col+'">'+esc(ic)+"</span>";
+    }
+    function catMonthTotal(type, name, mk){
+      var tot = 0;
+      S.txs.forEach(function(t){
+        if(monthKey(t.date)!==mk || t.status!=="realizado") return;
+        if(type==="in" && t.type!=="in") return;
+        if(type==="out" && t.type!=="out") return;
+        if(resolveCatName(type, t.category)===name) tot += t.amount;
+      });
+      return Math.round(tot*100)/100;
+    }
+    function subMonthTotal(type, catName, sub, mk){
+      var tot = 0;
+      S.txs.forEach(function(t){
+        if(monthKey(t.date)!==mk || t.status!=="realizado" || !t.subcategory) return;
+        if(type==="in" && t.type!=="in") return;
+        if(type==="out" && t.type!=="out") return;
+        if(resolveCatName(type, t.category)!==catName) return;
+        if(resolveSubName(type, catName, t.subcategory)===sub) tot += t.amount;
+      });
+      return Math.round(tot*100)/100;
+    }
+
+    function catRowHTML(type, c){
+      var mk = curMonthKey();
+      var tot = catMonthTotal(type, c.name, mk);
+      var expanded = catExpanded === type + ":" + c.name;
+      var html = '<div class="cat-block"><div class="cat-top">'
+        + '<button class="cat-head" data-catexp="'+esc(c.name)+'" data-ctype="'+type+'">'
+        + catCircleHTML(type, c)
+        + '<span style="flex:1;min-width:0"><span class="nm" style="display:block">'+esc(c.name)+(c.builtin? "" : '<span class="pill-tag">Criada por você</span>')+'</span>'
+        + '<span class="mt" style="display:block">'+fmt(tot)+" em "+monthName(mk).split(" de ")[0]+"</span></span>"
+        + '<span class="chev">'+(expanded? "▾":"▸")+"</span></button>"
+        + '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções da categoria '+esc(c.name)+'" aria-expanded="false">⋮</button>'
+        + '<div class="kebab-menu" hidden>'
+        + '<button class="kebab-item" data-catact="edit" data-name="'+esc(c.name)+'" data-type="'+type+'">Editar</button>'
+        + '<button class="kebab-item" data-catact="newsub" data-name="'+esc(c.name)+'" data-type="'+type+'">Nova subcategoria</button>'
+        + '<button class="kebab-item danger" data-catact="del" data-name="'+esc(c.name)+'" data-type="'+type+'">Excluir</button>'
+        + "</div></div></div>";
+      if(expanded){
+        html += '<div class="cat-subs">';
+        if(!c.subs.length) html += '<div style="color:var(--mut);font-size:13.5px;padding:6px 0">Sem subcategorias.</div>';
+        c.subs.forEach(function(s){
+          html += '<div class="sub-block">'+subCircleHTML(type, c.name, s)
+            + '<span class="nm">'+esc(s)+'</span><span class="vl">'+fmt(subMonthTotal(type, c.name, s, mk))+"</span>"
+            + '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções da subcategoria '+esc(s)+'" aria-expanded="false">⋮</button>'
+            + '<div class="kebab-menu" hidden>'
+            + '<button class="kebab-item" data-subact="edit" data-cat="'+esc(c.name)+'" data-sub="'+esc(s)+'" data-type="'+type+'">Editar</button>'
+            + '<button class="kebab-item danger" data-subact="del" data-cat="'+esc(c.name)+'" data-sub="'+esc(s)+'" data-type="'+type+'">Excluir</button>'
+            + "</div></div></div>";
+        });
+        html += '<button class="cat-add-sub" data-subnew="'+esc(c.name)+'" data-type="'+type+'">+ Nova subcategoria</button>';
+        html += "</div>";
+      }
+      return html + "</div>";
+    }
+
+    function originRowHTML(group, id, label, tag, manageable){
+      var html = '<div class="cat-block"><div class="cat-top">'
+        + '<div class="cat-head" style="cursor:default"><span class="cat-circ sm" style="background:var(--chip);color:var(--txt)">🏷️</span>'
+        + '<span style="flex:1;min-width:0"><span class="nm" style="display:block">'+esc(label)+(tag? '<span class="pill-tag">'+tag+"</span>" : "")+"</span></span></div>";
+      if(manageable){
+        html += '<div class="kebab-wrap"><button class="kebab-btn" data-kebab aria-label="Opções de '+esc(label)+'" aria-expanded="false">⋮</button>'
+          + '<div class="kebab-menu" hidden>'
+          + '<button class="kebab-item" data-orgact="edit" data-id="'+esc(id)+'" data-group="'+group+'">Editar</button>'
+          + '<button class="kebab-item danger" data-orgact="del" data-id="'+esc(id)+'" data-group="'+group+'">Excluir</button>'
+          + "</div></div>";
+      }
+      return html + "</div></div>";
+    }
 
     function origensPanelHTML(){
       var html = "";
