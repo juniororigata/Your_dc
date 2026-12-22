@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yourdc.com.br/sitemap.xml

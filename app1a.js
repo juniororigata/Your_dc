@@ -1,5 +1,92 @@
 
     "use strict";
+    /* 1.3.6: captura o prompt nativo de instalação do Chrome para o
+       botão "Instalar no Google Chrome" (Configurações > Baixe o app)
+       disparar a instalação automática. Sem banner no site. */
+    var deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", function(e){
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener("appinstalled", function(){ deferredInstallPrompt = null; });
+    /* 0.97 (V13): fallback do SDK do Supabase. O script do CDN acima
+       é síncrono: se ele carregou, window.supabase existe. Se não
+       carregou (CDN fora do ar, sem internet na hora, ou o SRI
+       barrou o arquivo), carrega a cópia LOCAL (mesma versão fixada
+       2.120.0, no mesmo servidor do app) antes de qualquer uso — o
+       login e a nuvem voltam sem depender do CDN. A cópia local vai
+       COMPACTADA (supabase.min.js.gz, ~57 KB): o deploy não aceita
+       argumento maior que ~128 KB e o SDK tem 223 KB. Baixa, tira o
+       gzip, confere o SHA-384 (o MESMO hash do SRI do CDN) e injeta
+       como script inline (o CSP já permite 'unsafe-inline').
+       A inicialização da nuvem (bootCloud, no fim do arquivo)
+       espera o fallback carregar antes de restaurar a sessão. */
+    var SB_SDK_SHA384_B64 = "WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5";
+    var sbFallbackLoading = false;
+    var sbFallbackDone = false;
+    function sbSdkSha384Ok(code){
+      if(!window.crypto || !window.crypto.subtle) return Promise.resolve(false);
+      return window.crypto.subtle.digest("SHA-384", new TextEncoder().encode(code)).then(function(buf){
+        var bytes = new Uint8Array(buf), b64 = "", CH = 0x8000, i;
+        for(i = 0; i < bytes.length; i += CH){
+          b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+        }
+        return btoa(b64) === SB_SDK_SHA384_B64;
+      }).catch(function(){ return false; });
+    }
+    function loadSbFallback(){
+      if(window.supabase || sbFallbackLoading) return;
+      sbFallbackLoading = true;
+      (function(){
+        if(typeof fetch !== "function" || typeof DecompressionStream === "undefined"){ sbFallbackDone = true; return; }
+        fetch("supabase.min.js.gz").then(function(r){
+          if(!r.ok) throw new Error("gz " + r.status);
+          return r.arrayBuffer();
+        }).then(function(buf){
+          var ds = new DecompressionStream("gzip");
+          var reader = ds.readable.getReader();
+          var parts = [];
+          /* A leitura começa ANTES da escrita: o transformador só
+             processa quando há leitura pendente; escrever os 57 KB
+             de uma vez sem ninguém lendo trava (backpressure). */
+          var pumped = (function pump(){
+            return reader.read().then(function(res){
+              if(res.done) return parts;
+              parts.push(res.value);
+              return pump();
+            });
+          })();
+          var writer = ds.writable.getWriter();
+          return writer.write(new Uint8Array(buf)).then(function(){ return writer.close(); })
+          .then(function(){ return pumped; })
+          .then(function(ps){
+            var total = 0, i, out, off = 0;
+            for(i = 0; i < ps.length; i++) total += ps[i].length;
+            out = new Uint8Array(total);
+            for(i = 0; i < ps.length; i++){ out.set(ps[i], off); off += ps[i].length; }
+            return new TextDecoder().decode(out);
+          });
+        }).then(function(code){
+          return sbSdkSha384Ok(code).then(function(ok){
+            if(!ok) throw new Error("sha384");
+            var sc = document.createElement("script");
+            sc.textContent = code;
+            document.head.appendChild(sc);
+          });
+        }).catch(function(){ /* sem fallback: o app segue local/offline */ })
+        .then(function(){ sbFallbackDone = true; });
+      })();
+    }
+    function prefetchSbFallback(){
+      /* CDN funcionou: baixa a cópia local em segundo plano para o
+         cache do navegador, para o fallback existir na próxima
+         abertura sem internet (quando o CDN não responder). */
+      try{
+        if(typeof fetch !== "function") return;
+        fetch("supabase.min.js.gz", {cache: "default"}).catch(function(){});
+      }catch(e){}
+    }
+    if(typeof window !== "undefined" && !window.supabase) loadSbFallback();
     /* =====================================================================
        CONFIGURAÇÃO DA NUVEM (Supabase) — backup com login
        ---------------------------------------------------------------------
@@ -183,6 +270,8 @@
 
     var ASSET_CATS = [
       {id:"clientes", name:"A receber", icon:"🤝", auto:true},
+      {id:"conta", name:"Conta Corrente", icon:"🏦", auto:true},
+      {id:"dinheiro", name:"Dinheiro", icon:"💵", auto:true},
       {id:"caixinha", name:"Dinheiro em caixinha", icon:"🐷", auto:true},
       {id:"acoes", name:"Dinheiro em ações", icon:"📈"},
       {id:"fundos", name:"Fundos de investimento", icon:"🧺"},
@@ -201,7 +290,7 @@
        formulário de adicionar ativo. */
     var ASSET_GROUPS = [
       {id:"dividas", name:"A receber", icon:"🤝", cats:["clientes"]},
-      {id:"financas", name:"Finanças", icon:"💰", cats:["caixinha","acoes","fundos","cdb","poupanca","cripto"]},
+      {id:"financas", name:"Finanças", icon:"💰", cats:["conta","dinheiro","caixinha","acoes","fundos","cdb","poupanca","cripto"]},
       {id:"automoveis", name:"Automóveis", icon:"🚗", cats:["veiculos"]},
       {id:"imoveis", name:"Imóveis", icon:"🏠", cats:["imoveis"]},
       {id:"outros", name:"Outros bens", icon:"📦", cats:["outros"]}
@@ -273,14 +362,12 @@
       bag: svgI('<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/>'),
       clipboard: svgI('<rect x="5.5" y="4.5" width="13" height="17" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0M9 11h6M9 15h6"/>')
     };
+    /* 17/12/2026: só dois temas — Escuro (padrão) e Claro. */
     var THEMES = {
-      padrao:     {name:"Padrão",      bg:"#0b0b0f", sw:["#0b0b0f","#17171f","#ff7a00"]},
-      executivo:  {name:"Executivo",   bg:"#17100a", sw:["#17100a","#2b1c0f","#d29a4b"]},
-      corporativo:{name:"Corporativo", bg:"#081a2e", sw:["#081a2e","#10283f","#3d9bff"]},
-      grafite:    {name:"Grafite",     bg:"#121317", sw:["#121317","#1d1e24","#2ec5e8"]},
-      moderno:    {name:"Minimalista", bg:"#edf0f6", sw:["#edf0f6","#ffffff","#4f46e5"]}
+      padrao:     {name:"Escuro", bg:"#0b0b0f", sw:["#0b0b0f","#17171f","#ff7a00"]},
+      moderno:    {name:"Claro",  bg:"#edf0f6", sw:["#edf0f6","#ffffff","#4f46e5"]}
     };
-    var THEME_ORDER = ["padrao","executivo","corporativo","grafite","moderno"];
+    var THEME_ORDER = ["padrao","moderno"];
     /* Ícones profissionais (linhas, sem emoji) compartilhados pelos
        temas novos e pelo Minimalista. Padrão não tem conjunto próprio:
        usa os ícones padrão do app. */
@@ -292,18 +379,14 @@
       acc:{conta:MI.bank, dinheiro:MI.note, caixinha:MI.piggy},
       misc:{transfer:MI.repeat, menuReceita:MI.down, menuDespesa:MI.up, menuCliente:MI.userplus, menuAtivo:MI.brief, menuConta:MI.receipt, menuTransferir:MI.repeat, menuDep:MI.down, menuCx:MI.piggy}
     };
-    var THEME_ICONS = {
-      executivo: PROF_ICONS,
-      corporativo: PROF_ICONS,
-      grafite: PROF_ICONS,
-      moderno: PROF_ICONS
-    };
+    var THEME_ICONS = { moderno: PROF_ICONS };
     function themeId(){
       var t = (typeof S!=="undefined" && S && S.settings && S.settings.theme) || "padrao";
-      if(t==="dark") t = "padrao";
-      if(t==="light" || t==="claro") t = "corporativo";
-      /* Temas antigos removidos (neon, praiano, jovial, verde,
-         pordosol) caem no Padrão: nenhum dado é tocado, só o visual. */
+      if(t==="dark" || t==="escuro") t = "padrao";
+      if(t==="light" || t==="claro") t = "moderno";
+      /* Temas antigos (executivo, corporativo, grafite e anteriores)
+         eram variantes escuras: caem no Escuro, preservando a escolha
+         escuro/claro de quem já usava. Nenhum dado é tocado. */
       return THEMES[t]? t : "padrao";
     }
     function thIcon(map, key, def){
@@ -326,16 +409,17 @@
 
     function blankState(){
       return {
-        txs: [], clients: [], loans: [], bills: [], assets: [],
+        txs: [], clients: [], loans: [], bills: [], assets: [], cards: [],
         settings: {
-          userName: "", salaryAmount: "", salaryDay: 30,
+          userName: "", salaryAmount: "", salaryDay: 30, salaryMigrated: false,
           incomeType: "salario",
           salaryINSS: "", salaryFGTS: "",
           plINSS: "", plIRRF: "",
           pensaoIRRF: "", aposIRRF: "", aposAutoIR: false, apos65: false,
           extraIncomeAmount: "", extraIncomeDay: 10,
           caixinhaRate: "", caixinhaIR: 0, caixinhaRendLast: "",
-          theme: "padrao", hideValues: false,
+          catLimits: {}, caixinhaGoals: [],
+          theme: "padrao", hideValues: false, pinOfferDismissed: false,
           bankName: "", customInCats: [], customInSubs: {},
           customOutCats: [], customOutSubs: {},
           catMeta: {}, hiddenCats: [], catRenames: {},
@@ -345,29 +429,178 @@
         }
       };
     }
+    /* ============ Estado local cifrado com o PIN (0.96, V1/V3) ============
+       Com o PIN ativado, os dados NÃO ficam em texto claro no aparelho:
+       ficam num envelope AES-GCM cifrado com uma chave derivada do PIN
+       (PBKDF2 120.000 iterações, SHA-256, salt aleatório de 16 bytes por
+       PIN). A chave vive SÓ em memória (localKey); no disco ficam só o
+       envelope (LS_ENC_KEY) e o salt (LS_PIN_META_KEY). Sem o PIN, o
+       envelope não abre — apagar a trava de tentativas não adianta
+       (V4): a trava é só um freio, o cadeado é a cifra. Sem PIN, o
+       estado continua em texto claro em LS_KEY, como antes — quem
+       quiser proteger os dados do aparelho precisa criar o PIN.
+       pinState: "off" (sem PIN), "legacy" (PIN antigo da 0.95, estado
+       ainda em texto claro — migra no primeiro desbloqueio) ou "on"
+       (PIN novo, estado cifrado). */
+    var LS_ENC_KEY = "controle-financas-amigos-v1.enc";
+    var LS_PIN_META_KEY = "yourdc-pin-meta-v1";
+    var LS_TOMBSTONE_KEY = "yourdc-tombstone-v1";
+    var localKey = null;              // chave AES-GCM do PIN (só em memória)
+    var localSaveQueue = Promise.resolve(); // gravações cifradas em fila
+    var pinState = "off";
+    var cloudInitialReadDone = false; // a 1ª leitura da nuvem já resolveu
+    var cloudConfirmedEmpty = false;  // a leitura confirmou: não há linha na nuvem
+    var cloudTombstoneAt = null;      // updated_at (servidor) da lápide vista
+    var cloudUploadBlockedByTombstone = false;
+    var tombstoneSheetShown = false;
+    var cloudSyncDeferred = false;    // a sincronização esperou o desbloqueio do PIN
+    var cloudReadRetries = 0;
+    var cloudReadRetryTimer = null;
+    var cloudReadInFlight = null;
+    function loadPinMeta(){
+      try{ var m = JSON.parse(localStorage.getItem(LS_PIN_META_KEY) || "null"); if(m && m.salt) return m; }catch(e){}
+      return null;
+    }
+    function savePinMeta(meta){ try{ localStorage.setItem(LS_PIN_META_KEY, JSON.stringify(meta)); }catch(e){} }
+    function clearPinMeta(){ try{ localStorage.removeItem(LS_PIN_META_KEY); }catch(e){} }
+    (function detectPinState(){
+      if(loadPinMeta()){ pinState = "on"; return; }
+      try{
+        var raw = localStorage.getItem(LS_KEY);
+        if(raw){ var tmp = JSON.parse(raw); if(tmp && tmp.settings && tmp.settings.pinHash) pinState = "legacy"; }
+      }catch(e){}
+    })();
+    function pinEnabled(){ return pinState !== "off"; }
+    function encryptLocalState(state, key, saltB64){
+      if(!subtleOk() || !key) return Promise.resolve(null);
+      var iv = window.crypto.getRandomValues(new Uint8Array(12));
+      var enc = new window.TextEncoder();
+      return window.crypto.subtle.encrypt({name: "AES-GCM", iv: iv}, key, enc.encode(JSON.stringify(state)))
+        .then(function(ct){
+          return {__enc: 1, v: 1, salt: saltB64 || "", iv: bufToB64(iv.buffer), data: bufToB64(ct)};
+        }).catch(function(){ return null; });
+    }
+    function decryptLocalState(env, key){
+      if(!env || env.__enc !== 1 || !env.iv || !env.data || !key) return Promise.resolve(null);
+      return window.crypto.subtle.decrypt({name: "AES-GCM", iv: new Uint8Array(b64ToBuf(env.iv))}, key, b64ToBuf(env.data))
+        .then(function(pt){ try{ return JSON.parse(new window.TextDecoder().decode(pt)); }catch(e){ return null; } })
+        .catch(function(){ return null; });
+    }
+    /* Grava o estado no aparelho. Com PIN, cifra (assíncrono, em fila);
+       sem PIN, texto claro como antes. Bloqueado, NÃO grava nada: S está
+       em branco na memória e gravá-lo apagaria os dados cifrados. */
+    function persistLocal(){
+      if(pinLockActive) return Promise.resolve(false);
+      if(!pinEnabled()){
+        try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); noteLocalSaved(); return Promise.resolve(true); }catch(e){ return Promise.resolve(false); }
+      }
+      if(!localKey || !subtleOk()) return Promise.resolve(false);
+      var meta = loadPinMeta();
+      var snap = JSON.stringify(S);
+      var key = localKey;
+      var job = localSaveQueue.then(function(){
+        var st = null;
+        try{ st = JSON.parse(snap); }catch(e){ return false; }
+        return encryptLocalState(st, key, meta ? meta.salt : "").then(function(env){
+          if(!env) return false;
+          try{ localStorage.setItem(LS_ENC_KEY, JSON.stringify(env)); }catch(e){ return false; }
+          noteLocalSaved();
+          return true;
+        });
+      });
+      localSaveQueue = job.catch(function(){});
+      return job;
+    }
     var S;
-    try { S = JSON.parse(localStorage.getItem(LS_KEY)) || blankState(); }
-    catch(e){ S = blankState(); }
+    if(pinState === "off"){
+      try { S = JSON.parse(localStorage.getItem(LS_KEY)) || blankState(); }
+      catch(e){ S = blankState(); }
+    } else {
+      /* Bloqueado (PIN novo ou antigo): NADA é carregado em memória —
+         nem os dados, nem o hash antigo. O estado só entra na memória
+         depois do desbloqueio (unlockWithPin / migrateLegacyPin). */
+      S = blankState();
+    }
     if(!S.settings) S = blankState();
     if(!Array.isArray(S.assets)) S.assets = [];
+    if(!Array.isArray(S.cards)) S.cards = [];
+    if(!S.settings.catLimits || typeof S.settings.catLimits!=="object") S.settings.catLimits = {};
+    if(!Array.isArray(S.settings.caixinhaGoals)) S.settings.caixinhaGoals = [];
     if(!Array.isArray(S.txs)) S.txs = [];
     if(!Array.isArray(S.clients)) S.clients = [];
     if(!Array.isArray(S.loans)) S.loans = [];
     if(!Array.isArray(S.bills)) S.bills = [];
     function save(){
-      var ok = false;
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); ok = true; }catch(e){}
-      if(ok) noteLocalSaved();
+      if(pinLockActive) return;
+      persistLocal();
       scheduleCloudBackup();
     }
+
+    /* ============ Reconciliação dos recebimentos (0.81) ============
+       Um recebimento realizado (loan_in) só existe de verdade se o
+       valor dele foi abatido na dívida — o Receber sempre abate
+       principal/juros e grava o lançamento na mesma operação. Se o
+       aparelho (ou um backup) tiver um recebimento realizado cuja
+       dívida continua aberta pelo valor cheio, o dinheiro nunca
+       entrou: o lançamento é fantasma e infla o saldo real (foi o
+       pisca da abertura: os R$ 85,00 vencidos de Walisson + Jorginho
+       apareciam como recebidos, saldo R$ 86,00, e depois acertava
+       para R$ 1,00). A verdade é a dívida: o empréstimo de dinheiro
+       tem a saída (loan_out) com o valor emprestado — o que foi
+       abatido é a saída menos o principal atual. O que foi recebido
+       além do abatido é fantasma e sai aqui, antes do primeiro
+       render, sem tocar em nenhum outro dado. Dívidas sem saída
+       (serviço/venda a prazo) não têm essa prova e não são mexidas.
+       Os recebimentos legítimos são os mais antigos; o excedente
+       fantasma é o rabo da lista (o mais novo sai primeiro). */
+    function reconcileLoanReceipts(st){
+      if(!st || !Array.isArray(st.loans) || !Array.isArray(st.txs)) return 0;
+      var removed = 0;
+      st.loans.forEach(function(l){
+        var lent = 0, hasOut = false;
+        st.txs.forEach(function(t){
+          if(t.kind==="loan_out" && t.loanId===l.id && t.status==="realizado"){ lent = Math.round((lent+t.amount)*100)/100; hasOut = true; }
+        });
+        if(!hasOut) return;
+        var applied = Math.round((lent - (l.principal||0))*100)/100;
+        if(applied<0) applied = 0;
+        var recs = st.txs.filter(function(t){
+          return t.kind==="loan_in" && t.loanId===l.id && t.status==="realizado"
+            && (t.splitPrincipal!==undefined || t.splitInterest!==undefined);
+        }).sort(function(a,b){
+          if(a.date!==b.date) return a.date<b.date?-1:1;
+          return (a.created||0)-(b.created||0);
+        });
+        var received = 0;
+        recs.forEach(function(t){ received = Math.round((received + (t.splitPrincipal||0))*100)/100; });
+        var excess = Math.round((received - applied)*100)/100;
+        if(excess<=0.009) return;
+        var toDrop = {}, dropped = 0;
+        for(var i=recs.length-1; i>=0 && dropped<excess-0.009; i--){
+          toDrop[recs[i].id] = true;
+          dropped = Math.round((dropped + (recs[i].splitPrincipal||0))*100)/100;
+        }
+        if(dropped<=0) return;
+        st.txs = st.txs.filter(function(t){ return !toDrop[t.id]; });
+        removed += Object.keys(toDrop).length;
+      });
+      return removed;
+    }
+    /* Roda na abertura, antes do primeiro render: o saldo e o
+       Patrimônio já nascem certos, sem piscar. Se tirou fantasma,
+       grava o estado limpo (o próximo backup da nuvem já sobe
+       limpo). */
+    if(reconcileLoanReceipts(S)>0) save();
 
     /* ================= Nuvem: login, backup automático e sugestões =================
        Tudo aqui é tolerante a falhas: sem configuração, sem internet ou sem
        login, o app segue funcionando só com os dados do aparelho. */
     var sb = null;              // cliente Supabase (criado só se houver configuração)
     var cloudUser = null;       // usuário logado (objeto do Supabase) ou null
+    var guestMode = false;      // 1.2.4: continuou sem conta nesta abertura — sessão salva não restaura identidade nem sincroniza
     var cloudTimer = null;      // debounce do backup automático
     var cloudPending = false;   // há mudança local ainda não confirmada na nuvem
+    var lastCloudError = "";    // último erro REAL do envio à nuvem (nunca falha em silêncio)
     var cloudSyncDone = false;  // restauração inicial já feita nesta sessão
     var LS_SUG_KEY = "yourdc-sugestoes-v1";
     /* Horários do último salvamento: só metadados de exibição, guardados
@@ -406,9 +639,20 @@
       if(lastLocalSaveAt) lines.push("Salvo no aparelho · " + fmtSaveWhen(lastLocalSaveAt));
       else lines.push("Salvamento automático ativo");
       if(cloudUser){
-        if(lastCloudSaveAt) lines.push("Nuvem · " + fmtSaveWhen(lastCloudSaveAt));
+        if(lastCloudError) lines.push("Nuvem · erro: " + lastCloudError);
+        else if(lastCloudSaveAt) lines.push("Nuvem · " + fmtSaveWhen(lastCloudSaveAt));
+        /* 0.98: o status não pode dizer "aguardando" quando o app JÁ
+           sabe que a sincronização travou: backup protegido (falta a
+           senha de login) ou backup apagado (lápide, nada a restaurar).
+           Nos dois casos a leitura inicial já resolveu — esperar mais
+           não muda nada, e o texto antigo escondia o motivo. */
+        else if(backupLocked) lines.push("Nuvem · backup protegido — digite sua senha de login");
+        else if(cloudTombstoneAt && localDataEmpty()) lines.push("Nuvem · backup apagado — nada para restaurar");
         else lines.push("Nuvem · aguardando sincronização");
       }
+      /* 0.97 (V9): sem data confirmada pelo servidor, juros e
+         rendimento ficam adiados — a pessoa vê o motivo. */
+      if(dateCreditDeferred() && needsCreditDate()) lines.push("Juros e rendimento aguardando confirmação de data");
       var html = lines.map(function(x){ return esc(x); }).join("<br>");
       Array.prototype.forEach.call(els, function(el){ el.innerHTML = html; });
     }
@@ -420,8 +664,35 @@
     function noteCloudSaved(){
       lastCloudSaveAt = new Date().toISOString();
       cloudPending = false;
+      lastCloudError = "";
       persistSaveMeta();
       renderSaveStatus();
+    }
+    /* Erro de nuvem NUNCA é engolido em silêncio: ele aparece no
+       cabeçalho ("Nuvem · erro: ..."), num aviso na tela e fica
+       guardado para o botão Salvar mostrar o motivo exato. O aviso
+       na tela só se repete quando o erro muda, para as tentativas
+       automáticas não virarem uma fila de avisos iguais. */
+    function translateCloudErr(err){
+      var m = String((err && (err.message || err.details || err.code)) || err || "");
+      if(/does not exist|42703|PGRST204|schema cache/i.test(m)) return "a tabela de backup da nuvem está diferente do que o app espera. Avise o suporte do Your DC.";
+      if(/formato inválido/i.test(m)) return "o backup da nuvem está com formato inválido. Avise o suporte do Your DC.";
+      if(/permission denied|42501/i.test(m)) return "a nuvem recusou a permissão para salvar o backup desta conta. Avise o suporte do Your DC.";
+      if(/row-level security|violates row/i.test(m)) return "a nuvem não aceitou o backup desta conta. Saia e entre de novo; se continuar, avise o suporte.";
+      if(/JWT|jwt|token.*(expired|invalid)|401/i.test(m)) return "sua sessão expirou. Saia da conta e entre de novo para o backup voltar a subir.";
+      if(/fetch|network|NetworkError|Failed to fetch|Load failed/i.test(m)) return "sem conexão com a nuvem agora. Confira sua internet.";
+      if(/abort/i.test(m)) return "a leitura da nuvem demorou demais. Tentando de novo sozinha.";
+      return m ? ("a nuvem respondeu: " + m) : "a nuvem não respondeu.";
+    }
+    var lastCloudErrorToast = "";
+    function noteCloudError(err){
+      var msg = translateCloudErr(err);
+      lastCloudError = msg;
+      renderSaveStatus();
+      if(msg !== lastCloudErrorToast){
+        lastCloudErrorToast = msg;
+        toast("Backup na nuvem NÃO subiu: " + msg + " Seus dados continuam salvos neste aparelho.");
+      }
     }
 
     function cloudConfigured(){
@@ -435,21 +706,25 @@
       return !!(SUPABASE_URL && SUPABASE_ANON_KEY);
     }
     /* ============ Manter conectado ============
-       Opção da tela de login. Marcada (o padrão, e o comportamento de
-       quem já usava o app): a sessão fica no localStorage e a pessoa
-       continua logada mesmo fechando o site — só pede login de novo
-       quando o cache/armazenamento do navegador é apagado. Desmarcada:
-       a sessão fica no sessionStorage, que o navegador apaga sozinho
-       ao fechar a aba/o site — ao voltar, a conta está fora e a tela
-       de entrada pede o login de novo. A preferência em si fica numa
-       chave própria (não é dado da conta nem do app) para o cliente
-       saber, já na abertura, onde procurar a sessão. Nenhum dado
-       existente muda: sessões antigas, gravadas no localStorage pelo
-       comportamento anterior, continuam sendo encontradas. */
+       Opção da tela de login. 0.97 (V5): o padrão para quem NUNCA
+       escolheu é NÃO manter — a sessão fica no sessionStorage, que o
+       navegador apaga sozinho ao fechar a aba/o site, e o token não
+       fica persistido no localStorage. Quem marca "Manter conectado"
+       continua logado mesmo fechando o site, como antes. Quem JÁ
+       usava o app com sessão guardada no localStorage mantém o
+       comportamento (a preferência antiga dele não muda sozinha e a
+       sessão antiga continua sendo encontrada). A preferência em si
+       fica numa chave própria (não é dado da conta nem do app) para
+       o cliente saber, já na abertura, onde procurar a sessão. */
     var LS_KEEP_KEY = "yourdc-keep-connected-v1";
     var LS_SESSION_ONLY_KEY = "yourdc-session-only-v1";
-    var keepConnected = true;
-    try{ if(localStorage.getItem(LS_KEEP_KEY) === "0") keepConnected = false; }catch(e){}
+    var keepConnected = false;
+    try{
+      var _keepPref = localStorage.getItem(LS_KEEP_KEY);
+      if(_keepPref === "1") keepConnected = true;
+      else if(_keepPref === "0") keepConnected = false;
+      else keepConnected = hasStoredAuthToken(); /* usuário antigo: mantém */
+    }catch(e){}
     function setKeepConnected(v){
       keepConnected = !!v;
       try{ localStorage.setItem(LS_KEEP_KEY, keepConnected ? "1" : "0"); }catch(e){}
@@ -524,13 +799,34 @@
       if(Array.isArray(o.loans)) base.loans = o.loans;
       if(Array.isArray(o.bills)) base.bills = o.bills;
       if(Array.isArray(o.assets)) base.assets = o.assets;
+      if(Array.isArray(o.cards)) base.cards = o.cards;
       if(o.settings && typeof o.settings === "object"){
         for(var k in base.settings){ if(o.settings[k] !== undefined) base.settings[k] = o.settings[k]; }
       }
+      /* Estado vindo da nuvem passa pela mesma reconciliação: um
+         backup contaminado com recebimento fantasma também é limpo
+         na restauração, antes de virar o estado do aparelho. */
+      /* 1.3.0 check-up: backup adulterado não injeta HTML. Ícone/cor/id/data saneados. */
+      (function(){
+        function safeId(v){ return (typeof v==="string" && /^[A-Za-z0-9_-]{1,80}$/.test(v)) ? v : uid(); }
+        function walk(arr){ if(!Array.isArray(arr)) return; arr.forEach(function(o){ if(!o||typeof o!=="object") return;
+          if("id" in o) o.id=safeId(o.id);
+          if("icon" in o && (typeof o.icon!=="string" || o.icon.length>8 || /[<>]/.test(o.icon))) o.icon="📌";
+          if("color" in o && !/^#[0-9a-fA-F]{6}$/.test(String(o.color))) o.color="#ff7a00";
+          if("date" in o && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.date))) o.date=todayStr();
+          if("qty" in o) o.qty=Number(o.qty)||0;
+        }); }
+        [base.txs,base.clients,base.loans,base.bills,base.assets,base.cards].forEach(walk);
+        var cm=base.settings && base.settings.catMeta;
+        if(cm && typeof cm==="object"){ Object.keys(cm).forEach(function(k){ var m=cm[k]; if(!m||typeof m!=="object"){delete cm[k];return;}
+          if(typeof m.icon!=="string"||m.icon.length>8||/[<>]/.test(m.icon)) m.icon="📌";
+          if(!/^#[0-9a-fA-F]{6}$/.test(String(m.color))) m.color="#ff7a00"; }); }
+      })();
+      reconcileLoanReceipts(base);
       return base;
     }
     function localDataEmpty(){
-      return S.txs.length===0 && S.clients.length===0 && S.loans.length===0 && S.bills.length===0 && S.assets.length===0;
+      return S.txs.length===0 && S.clients.length===0 && S.loans.length===0 && S.bills.length===0 && S.assets.length===0 && S.cards.length===0;
     }
     function scheduleCloudBackup(){
       if(!sb || !cloudUser) return;
@@ -553,10 +849,17 @@
          derivada da senha da conta (PBKDF2): sem a senha, o envelope
          não abre. É essa cópia que permite restaurar o backup num
          aparelho novo, entrando com e-mail e senha.
-       - Recuperação de senha pelo e-mail NÃO perde os dados: o link
-         do e-mail devolve a sessão, a pessoa cria a senha nova dentro
-         do app e a chave-mestra (que está no aparelho) é embrulhada
-         de novo com a senha nova — a conta e os dados são os mesmos.
+       - Recuperação de senha pelo e-mail: o link do e-mail devolve a
+         sessão e a pessoa cria a senha nova dentro do app. Se a
+         chave-mestra está neste aparelho, ela é embrulhada de novo
+         com a senha nova — a conta e os dados são os mesmos. Se o
+         backup está TRAVADO neste aparelho (aparelho novo, sem a
+         cópia da chave e sem a senha antiga), a recuperação NUNCA
+         cria chave nova nem sobe backup: primeiro o app pede a senha
+         ANTIGA para abrir o backup; só se a pessoa confirmar
+         expressamente que esqueceu a senha antiga é que o backup
+         antigo — que sem ela não pode ser aberto — é substituído
+         pelos dados deste aparelho.
        Backups antigos, ainda sem criptografia, continuam abrindo
        normalmente (nada muda neles) e passam a subir criptografados
        a partir do próximo salvamento. Se a criptografia não estiver
@@ -569,6 +872,8 @@
     var masterKeyRec = null;     // {k, salt, wk, wkIv} guardado neste aparelho
     var backupLocked = false;    // backup da nuvem existe, mas sem chave aqui
     var lockedEnvelope = null;   // envelope aguardando desbloqueio
+    var recoveryNewPassword = ""; // senha nova criada na recuperação (só em memória): depois de abrir o backup com a senha ANTIGA, a chave é embrulhada de novo com ela
+    var lockedFromRecovery = false; // o backup travado apareceu no fluxo de recuperação de senha: quem abre ele é a senha antiga, não a nova
     var lastEnteredPassword = "";// senha digitada neste login (só em memória)
     var lastEnvelope = null;     // último envelope gerado (p/ envio keepalive)
     var lastEnvelopeJson = "";   // JSON do estado que gerou lastEnvelope
@@ -586,6 +891,12 @@
       for(var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
       return bytes.buffer;
     }
+    /* 0.98: base64 bem-formado (alfabeto + padding + tamanho múltiplo de 4).
+       Não depende do atob() jogar erro — o formato é verificado antes. */
+    function b64ShapeOk(s){
+      s = String(s || "");
+      return s.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(s);
+    }
     function mkStoreKey(){ return LS_MK_PREFIX + (cloudUser ? cloudUser.id : ""); }
     function loadDeviceKeyRec(){
       if(masterKeyRec) return masterKeyRec;
@@ -598,6 +909,24 @@
     function saveDeviceKeyRec(rec){
       masterKeyRec = rec;
       try{ localStorage.setItem(mkStoreKey(), JSON.stringify(rec)); }catch(e){}
+    }
+    /* 0.96 (V2): tirar a chave-mestra do aparelho. No logout e na troca
+       de conta, só a da conta que sai; no "Apagar tudo", todas. */
+    function removeDeviceKeyRec(uid){
+      if(!uid) return;
+      try{ localStorage.removeItem(LS_MK_PREFIX + uid); }catch(e){}
+      masterKey = null; masterKeyRec = null;
+    }
+    function removeAllDeviceKeyRecs(){
+      try{
+        var keys = [];
+        for(var i = 0; i < localStorage.length; i++){
+          var k = localStorage.key(i);
+          if(k && k.indexOf(LS_MK_PREFIX) === 0) keys.push(k);
+        }
+        keys.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+      }catch(e){}
+      masterKey = null; masterKeyRec = null;
     }
     function importMasterKey(rawBuf){
       return window.crypto.subtle.importKey("raw", rawBuf, {name: "AES-GCM", length: 256}, true, ["encrypt", "decrypt"])
@@ -677,12 +1006,25 @@
           return env;
         });
     }
+    /* O PIN é DESTE aparelho: o hash dele nunca viaja no backup da
+       nuvem (V3) — nem no envelope novo, nem no keepalive de saída. */
+    function stateForCloud(state){
+      if(!state || !state.settings || !("pinHash" in state.settings)) return state;
+      var c = JSON.parse(JSON.stringify(state));
+      delete c.settings.pinHash;
+      return c;
+    }
     /* Prepara o que vai para a nuvem: o envelope criptografado. Sem
        chave ainda (conta nova), cria a chave-mestra primeiro. Se a
        criptografia estiver indisponível ou falhar, devolve null —
        e quem chamou NÃO envia nada: sem envelope, sem upload. */
     function encryptBackupData(state){
+      /* Backup travado NUNCA gera chave nova nem envelope novo: criar
+         uma chave aqui e subir o estado local apagaria o backup da
+         nuvem, que só a senha antiga abre. */
+      if(backupLocked) return Promise.resolve(null);
       if(!subtleOk() || !cloudUser) return Promise.resolve(null);
+      state = stateForCloud(state);
       return getMasterKey().then(function(k){
         if(k) return encryptWithKey(k, state);
         return createMasterKey(lastEnteredPassword || "").then(function(k2){
@@ -709,6 +1051,14 @@
     function decryptBackupData(dados){
       if(!dados || dados.__enc !== 1) return Promise.resolve({state: dados, legacy: true});
       if(!subtleOk()) return Promise.resolve({locked: true});
+      /* 0.98: envelope com base64 inválido não é "backup travado" — é
+         envelope corrompido. Validar o formato AQUI (antes da chave):
+         o catch abaixo converteria o erro em {locked:true} e o status
+         ficaria preso em "aguardando" em silêncio. A rejeição chega
+         ao handler do chamador (B3), que mostra o erro e agenda retry. */
+      if(!b64ShapeOk(dados.iv) || !b64ShapeOk(dados.data) || !b64ShapeOk(dados.salt) || !b64ShapeOk(dados.wk) || !b64ShapeOk(dados.wkIv)){
+        return Promise.reject(new Error("backup da nuvem com formato inválido"));
+      }
       return getMasterKey().then(function(k){
         if(k) return decryptWithKey(k, dados);
         if(lastEnteredPassword){
@@ -720,11 +1070,58 @@
         return {locked: true};
       }).catch(function(){ return {locked: true}; });
     }
-    function uploadBackup(){
+    /* Zera o estado da sincronização (logout, troca e exclusão de
+       conta): a próxima entrada lê a nuvem do zero, sem aproveitar
+       leitura, lápide ou bloqueio da conta anterior. */
+    function resetCloudSyncState(){
+      cloudSyncDone = false; cloudPending = false;
+      cloudInitialReadDone = false; cloudConfirmedEmpty = false;
+      cloudTombstoneAt = null; cloudUploadBlockedByTombstone = false; tombstoneSheetShown = false;
+      cloudSyncDeferred = false; cloudReadRetries = 0;
+      if(cloudReadRetryTimer){ clearTimeout(cloudReadRetryTimer); cloudReadRetryTimer = null; }
+      cloudReadInFlight = null;
+    }
+    function uploadBackup(opts){
+      opts = opts || {};
       if(!sb || !cloudUser){ cloudPending = false; return Promise.resolve(false); }
+      if(pinLockActive){ cloudPending = false; return Promise.resolve(false); }
       if(backupLocked){ cloudPending = false; return Promise.resolve(false); }
-      cloudPending = true;
-      return encryptBackupData(S).then(function(payload){
+      if(isCloudWiped()){
+        /* Nuvem apagada pelo usuário (0.85): enquanto o aparelho não
+           tiver dado de verdade, não sobe nada — não recria a linha.
+           Com dado, a marca sai e o upload segue normal. */
+        if(localDataEmpty()){ cloudPending = false; return Promise.resolve(false); }
+        clearCloudWiped();
+      }
+      /* 0.96 (V14): sem a primeira leitura da nuvem resolvida, não se
+         sabe o que há lá — subir agora poderia apagar um backup bom.
+         Espera a leitura (o retry dela já está agendado). */
+      if(!cloudInitialReadDone){ cloudPending = true; return Promise.resolve(false); }
+      /* 0.96 (V14): estado local vazio sem confirmação de nuvem vazia
+         não sobe — com estado vazio, um upload apagaria o backup bom.
+         A substituição expressa ("Esqueci a senha antiga") usa force. */
+      if(localDataEmpty() && !cloudConfirmedEmpty && !opts.force){ cloudPending = false; return Promise.resolve(false); }
+      /* 0.96 (V15): lê a linha antes de subir — se virou lápide, o
+         backup foi apagado e este aparelho NÃO o ressuscita. */
+      return readCloudRowForUpload().then(function(row){
+        if(!cloudUser) return false;
+        if(row && row.error){ noteCloudError(row.error); cloudPending = true; scheduleCloudReadRetry(); return false; }
+        if(row && row.data && row.data.__wiped === 1){
+          var at = row.updated_at || row.data.wiped_at || null;
+          cloudTombstoneAt = at; noteTombstoneSeen(at);
+          if(tombstoneBlocked()){
+            cloudUploadBlockedByTombstone = true;
+            lastCloudError = "Backup apagado em outro aparelho — os dados deste aparelho não foram enviados.";
+            renderSaveStatus();
+            if(!tombstoneSheetShown) showTombstoneSheet();
+            return false;
+          }
+          /* Lápide autorizada por este aparelho: o upload abaixo a substitui. */
+        } else if(row && !row.data){
+          cloudConfirmedEmpty = true;
+        }
+        cloudPending = true;
+        return encryptBackupData(S).then(function(payload){
         if(!payload){
           /* Sem envelope criptografado, nada é enviado: o backup fica
              pendente neste aparelho e tenta de novo no próximo
@@ -734,16 +1131,34 @@
           return false;
         }
         try{
+          /* A coluna do conteúdo na tabela public.backups chama-se
+             "data" (é o nome criado no banco). Usar outro nome faz o
+             Supabase recusar TODOS os envios com erro 42703 — foi esse
+             desencontro que manteve a tabela vazia e o cabeçalho preso
+             em "aguardando sincronização". */
           return Promise.resolve(sb.from("backups").upsert(
-            {user_id: cloudUser.id, dados: payload, updated_at: new Date().toISOString()},
+            {user_id: cloudUser.id, data: payload, updated_at: new Date().toISOString()},
             {onConflict: "user_id"}
           )).then(function(res){
-            if(res && res.error) return false;
+            if(res && res.error){ noteCloudError(res.error); return false; }
             noteCloudSaved();
             return true;
-          }, function(){ return false; });
-        }catch(e){ return false; }
-      }, function(){ return false; });
+          }, function(err){ noteCloudError(err); return false; });
+        }catch(e){ noteCloudError(e); return false; }
+      }, function(err){ noteCloudError(err); return false; });
+      });
+    }
+    /* Lê a linha do backup para o upload decidir (V15): sem ler, um
+       aparelho desatualizado subiria os dados antigos por cima da
+       lápide. Erro de leitura aqui também não sobe nada (V14). */
+    function readCloudRowForUpload(){
+      if(!sb || !cloudUser) return Promise.resolve({error: "sem sessão"});
+      try{
+        return Promise.resolve(sb.from("backups").select("data,updated_at").eq("user_id", cloudUser.id).maybeSingle()).then(function(res){
+          if(res && res.error) return {error: res.error};
+          return {data: (res && res.data) ? res.data.data : null, updated_at: (res && res.data) ? res.data.updated_at : null};
+        }, function(err){ return {error: err}; });
+      }catch(e){ return Promise.resolve({error: e}); }
     }
     /* Envio que sobrevive ao fechamento da página (keepalive): usado ao
        sair do app/site para não perder o que estiver pendente. Como não dá
@@ -771,6 +1186,16 @@
     function uploadBackupKeepalive(){
       if(!cloudUser || !cloudConfigPresent() || typeof fetch === "undefined") return false;
       if(backupLocked) return false;
+      if(pinLockActive) return false;
+      /* 0.96 (V15): lápide conhecida — o keepalive não pode ressuscitar
+         o backup apagado. (Ressalva: se a lápide ainda não foi lida
+         neste aparelho, o keepalive pode subir antes do próximo
+         pré-read — janela estreita, documentada no registro da 0.96.) */
+      if(cloudTombstoneAt || cloudUploadBlockedByTombstone) return false;
+      if(isCloudWiped()){
+        if(localDataEmpty()) return false;
+        clearCloudWiped();
+      }
       var token = getCloudAccessToken();
       if(!token) return false;
       /* Criptografar é assíncrono e a página está fechando: o envio de
@@ -778,7 +1203,7 @@
          o estado mudou depois do último envelope, ele não serve — o
          próximo salvamento (debounce/abertura) cobre a diferença. */
       var payload = null;
-      if(lastEnvelope && lastEnvelopeJson === JSON.stringify(S)) payload = lastEnvelope;
+      if(lastEnvelope && lastEnvelopeJson === JSON.stringify(stateForCloud(S))) payload = lastEnvelope;
       if(!payload) return false;
       try{
         fetch(SUPABASE_URL + "/rest/v1/backups?on_conflict=user_id", {
@@ -790,7 +1215,7 @@
             "Content-Type": "application/json",
             "Prefer": "resolution=merge-duplicates,return=minimal"
           },
-          body: JSON.stringify({user_id: cloudUser.id, dados: payload, updated_at: new Date().toISOString()})
+          body: JSON.stringify({user_id: cloudUser.id, data: payload, updated_at: new Date().toISOString()})
         });
         return true;
       }catch(e){ return false; }
@@ -798,7 +1223,7 @@
     /* Ao sair do app/site (ou escondê-lo), o que estiver pendente vai para
        a nuvem na hora, sem esperar o debounce do salvamento automático. */
     function flushPendingOnExit(useKeepalive){
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+      persistLocal();
       if(!sb || !cloudUser || !cloudPending) return;
       if(cloudTimer){ clearTimeout(cloudTimer); cloudTimer = null; }
       if(useKeepalive) uploadBackupKeepalive();
@@ -808,10 +1233,13 @@
     /* Botão Salvar: grava na hora no aparelho e, se estiver logado,
        sincroniza na hora com a nuvem, com confirmação curta na tela. */
     function saveNow(){
-      /* Anima o botão Salvar do cabeçalho (PC). No celular, quem
-         chama esta mesma função é o botão de disquete da fileira
-         das abas, no segundo toque; a confirmação lá é o ✓ sobre o
-         disquete, o toast e a hora atualizada no último salvamento. */
+      fetchServerTime(); /* 0.97 (V9): retenta a data do servidor ao salvar */
+      /* Anima o botão Salvar do cabeçalho (PC). Quem chama esta
+         função é sempre o SEGUNDO clique/toque: no PC, o segundo
+         clique no botão Salvar do cabeçalho (o primeiro só arma);
+         no celular, o segundo toque no botão de disquete da fileira
+         das abas. A confirmação no celular é o ✓ sobre o disquete,
+         o toast e a hora atualizada no último salvamento. */
       var btns = document.querySelectorAll(".save-btn");
       function setBtn(text, cls){
         Array.prototype.forEach.call(btns, function(btn){
@@ -825,9 +1253,9 @@
       function revertBtn(){
         setTimeout(function(){ setBtn("Salvar", null); }, 1800);
       }
-      var ok = false;
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); ok = true; }catch(e){}
-      if(ok) noteLocalSaved();
+      /* Grava no aparelho (cifrado, se houver PIN) e só então decide a
+         nuvem — o resto desta função roda depois da gravação. */
+      persistLocal().then(function(ok){
       try{ saveSug(); }catch(e){}
       if(!cloudUser){
         setBtn("Salvo ✓", "saved"); revertBtn();
@@ -851,212 +1279,15 @@
           toast("Salvo no aparelho e na nuvem ✓");
         }else{
           setBtn("Salvar", null);
-          toast("Salvo neste aparelho. A nuvem tenta de novo sozinha.");
+          if(lastCloudError) toast("Salvo neste aparelho, mas o backup NÃO subiu: " + lastCloudError);
+          else toast("Salvo neste aparelho. A nuvem tenta de novo sozinha.");
+          /* 0.96 (V14): sem a primeira leitura da nuvem, o Salvar tenta
+             ler de novo na hora — e ganha uma série nova de retries. */
+          if(cloudUser && !cloudInitialReadDone){ cloudReadRetries = 0; readCloudBackup(); }
           scheduleCloudBackup();
         }
       }
       Promise.resolve(uploadBackup()).then(function(r){ done(!!r); }, function(){ done(false); });
       setTimeout(function(){ done(false); }, 8000);
-    }
-    /* Depois de entrar: envia a fila de sugestões, busca as sugestões já
-       enviadas e sincroniza o backup. Aparelho novo sem dados locais baixa
-       o backup da nuvem e restaura tudo; aparelho com dados envia os dados
-       locais para a nuvem. */
-    function onCloudSignedIn(){
-      renderSaveStatus();
-      syncProfileName();
-      flushSugestoes();
-      fetchCloudSugestoes();
-      if(cloudSyncDone){ uploadBackup(); return; }
-      cloudSyncDone = true;
-      if(!sb || !cloudUser) return;
-      try{
-        sb.from("backups").select("dados").eq("user_id", cloudUser.id).maybeSingle().then(function(res){
-          var dados = (res && res.data) ? res.data.dados : null;
-          if(!dados){ uploadBackup(); return; }
-          if(dados.__enc === 1){
-            /* Backup criptografado: abre com a chave deste aparelho ou
-               com a senha digitada neste login. Sem chave aqui, NADA é
-               enviado por cima dele (para não apagar o backup) e a
-               tela de desbloqueio é oferecida. */
-            decryptBackupData(dados).then(function(out){
-              if(!out || out.locked || !out.state){
-                backupLocked = true;
-                lockedEnvelope = dados;
-                showBackupLockedSheet();
-                return;
-              }
-              if(localDataEmpty()){
-                S = normalizeState(out.state);
-                syncProfileName();
-                save(); render();
-                toast("Backup restaurado da nuvem.");
-              } else {
-                uploadBackup();
-              }
-            });
-            return;
-          }
-          /* Backup antigo, ainda sem criptografia: abre como sempre
-             abriu (nenhum dado muda) e os próximos envios já sobem
-             criptografados. */
-          if(localDataEmpty()){
-            S = normalizeState(dados);
-            syncProfileName();
-            save(); render();
-            toast("Backup restaurado da nuvem.");
-          } else {
-            uploadBackup();
-          }
-        }, function(){ uploadBackup(); });
-      }catch(e){ uploadBackup(); }
-    }
-    /* Conta recém-criada com o Google: assim que o login volta do
-       Google, uma tela confirma na hora que a conta foi criada, com o
-       nome e o e-mail da conta. Só aparece para conta NOVA (criada há
-       poucos minutos) e uma única vez por conta neste aparelho — quem
-       só entrou de novo numa conta antiga não vê a tela. */
-    var LS_WELCOME_KEY = "yourdc-welcomed-";
-    function maybeShowGoogleWelcome(user){
-      if(!user) return;
-      var md = user.app_metadata || {};
-      var provs = md.providers || (md.provider ? [md.provider] : []);
-      if(provs.indexOf("google") < 0) return;
-      var created = user.created_at ? new Date(user.created_at).getTime() : 0;
-      if(!created || (Date.now() - created) > 15*60*1000) return;
-      var key = LS_WELCOME_KEY + user.id;
-      try{
-        if(localStorage.getItem(key)) return;
-        localStorage.setItem(key, "1");
-      }catch(e){}
-      var nm = accountDisplayName(user);
-      openSheet(sheetHead("Conta criada")
-        + '<div class="verify-box"><span class="v-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>'
-        + '<p>Sua conta foi criada com o Google.</p>'
-        + (nm ? '<p><span class="v-mail">'+esc(nm)+'</span></p>' : "")
-        + '<p>'+esc(user.email || "")+'</p>'
-        + '<p>Seus dados já podem ser salvos na nuvem com esta conta.</p></div>'
-        + '<div class="foot"><button class="btn org block" id="gwOk">Começar</button></div>');
-      document.getElementById("gwOk").addEventListener("click", closeSheet);
-    }
-    function cloudInit(){
-      if(!ensureSb()) return;
-      /* A sessão fica salva pelo próprio Supabase: ao reabrir o app, a
-         pessoa continua logada sem precisar digitar a senha de novo. */
-      sb.auth.getSession().then(function(res){
-        var sess = (res && res.data) ? res.data.session : null;
-        if(sess && sess.user && !isEmailConfirmed(sess.user)){
-          /* Sessão de conta ainda não confirmada por e-mail: não entra.
-             Encerra a sessão e deixa a tela de entrada aberta. */
-          try{ sb.auth.signOut(); }catch(e){}
-          sess = null;
-        }
-        if(sess && sess.user){
-          cloudUser = sess.user;
-          /* Sessão restaurada: a pessoa já entrou neste aparelho, então a
-             escolha de entrada está feita — dispensa o portão, caso ele
-             esteja aberto. */
-          markEntryChoice();
-          if(entrySheetOpen) closeSheet();
-          onCloudSignedIn();
-          maybeShowGoogleWelcome(sess.user);
-        }
-        /* Sem sessão e sem escolha feita neste aparelho: a tela de entrada
-           já foi aberta de forma síncrona na inicialização; só abre aqui se
-           ela ainda não estiver na tela. */
-        else if(!entryChoiceDone() && !entrySheetOpen){ openLoginSheet(); }
-      }, function(){});
-      sb.auth.onAuthStateChange(function(ev, sess){
-        if(ev === "PASSWORD_RECOVERY" && sess && sess.user){
-          /* Chegou pelo link de recuperação do e-mail: a sessão volta,
-             a conta é a mesma e os dados não mudam. A pessoa cria a
-             senha nova na tela que abre aqui — e a chave do backup é
-             embrulhada de novo com ela. */
-          cloudUser = sess.user;
-          markEntryChoice();
-          if(entrySheetOpen) closeSheet();
-          onCloudSignedIn();
-          openNewPasswordSheet();
-          return;
-        }
-        if(sess && sess.user){
-          if(!cloudUser || cloudUser.id !== sess.user.id){ cloudUser = sess.user; onCloudSignedIn(); maybeShowGoogleWelcome(sess.user); }
-        } else if(ev === "SIGNED_OUT"){
-          cloudUser = null; cloudSyncDone = false; cloudPending = false; backupLocked = false; lockedEnvelope = null;
-          renderSaveStatus();
-        }
       });
-    }
-    /* Regras da senha do cadastro: no mínimo 8 caracteres, com letras
-       e números, incluindo pelo menos uma letra maiúscula. A mesma
-       checagem marca as regras na tela (ao digitar) e bloqueia o
-       cadastro enquanto alguma regra faltar. */
-    function pwChecks(pass){
-      pass = String(pass || "");
-      return {
-        len: pass.length >= 8,
-        letter: /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(pass),
-        upper: /[A-ZÀ-ÖØ-Þ]/.test(pass),
-        num: /[0-9]/.test(pass)
-      };
-    }
-    function pwValid(pass){
-      var c = pwChecks(pass);
-      return c.len && c.letter && c.upper && c.num;
-    }
-    /* A conta só entra depois que o e-mail foi confirmado pelo código
-       de 6 dígitos enviado no cadastro. O Supabase marca a confirmação
-       no usuário. */
-    function isEmailConfirmed(user){
-      if(!user) return false;
-      return !!(user.email_confirmed_at || user.confirmed_at);
-    }
-    /* Nome da conta: no cadastro por e-mail, a pessoa digita o nome
-       completo e ele vai junto no cadastro (metadados do Supabase);
-       quem entra com o Google já traz o nome da conta do Google nos
-       mesmos metadados. */
-    function accountDisplayName(user){
-      if(!user) return "";
-      var md = user.user_metadata || {};
-      return String(md.full_name || md.name || "").trim();
-    }
-    /* O nome da conta aparece no Perfil (campo "Seu nome" das
-       Configurações): se o Perfil ainda não tem nome, ele é preenchido
-       com o nome da conta. Um nome que a pessoa já colocou no Perfil
-       nunca é trocado — entrar na conta não muda nenhum dado. */
-    function syncProfileName(){
-      if(!cloudUser || !S.settings) return;
-      var nm = accountDisplayName(cloudUser);
-      if(nm && !String(S.settings.userName || "").trim()){
-        S.settings.userName = nm;
-        save();
-      }
-    }
-    function translateAuthErr(m){
-      m = String(m || "");
-      if(/Email not confirmed/i.test(m)) return "Seu e-mail ainda não foi confirmado. Digite o código de 6 dígitos que enviamos para o seu e-mail — verifique também a caixa de spam. Só depois disso o login entra.";
-      if(/token has expired or is invalid|invalid token|otp_expired/i.test(m)) return "Código inválido ou expirado. Confira o código digitado ou toque em Reenviar código para receber um novo.";
-      if(/User not found/i.test(m)) return "Conta não encontrada: este e-mail não tem uma conta criada. É preciso criar uma conta primeiro — volte e toque em Criar conta.";
-      if(/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
-      if(/already registered/i.test(m)) return "Você já tem conta com este e-mail, entre com Entrar em conta existente.";
-      if(/Password should be/i.test(m)) return "A senha precisa de pelo menos 8 caracteres, com letras e números, incluindo pelo menos uma letra maiúscula.";
-      if(/rate limit/i.test(m)) return "Muitas tentativas em pouco tempo. Aguarde um pouco e tente de novo.";
-      return "Não foi possível concluir. Confira os dados e tente de novo.";
-    }
-    /* ================= Tela de entrada =================
-       Logo ao abrir o app, antes de qualquer outra tela, a pessoa escolhe:
-       (1) continuar sem login, com os dados só neste aparelho; ou
-       (2) recuperar os dados entrando com o e-mail cadastrado — vale também
-       em outro aparelho, porque o backup fica na nuvem, ligado ao e-mail.
-       A escolha fica lembrada neste aparelho para a pergunta não se repetir
-       a cada abertura; quem escolheu "sem login" pode entrar depois pelas
-       Configurações. Sem telefone, sem SMS: cadastro e recuperação são só
-       por e-mail e senha. */
-    var LS_ENTRY_KEY = "yourdc-entry-v1";
-    var entrySheetOpen = false; // a folha da tela de entrada está na tela agora
-    function entryChoiceDone(){
-      try{ return !!localStorage.getItem(LS_ENTRY_KEY); }catch(e){ return false; }
-    }
-    function markEntryChoice(){
-      try{ localStorage.setItem(LS_ENTRY_KEY, "1"); }catch(e){}
     }
